@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LayerDeck — Sizzle Reel</title>
+<style>
+  /* ----------------------------------------------------------------------
+     LayerDeck sizzle reel — a single, dependency-free page that both
+     EXPLAINS the product and DEMONSTRATES its core "zoom is structure"
+     mechanic with a live, clickable mini-canvas. Everything (markup, style,
+     behavior) lives in this one file so it can be opened or emailed anywhere.
+     ---------------------------------------------------------------------- */
+
+  :root {
+    --bg: #0d1117;            /* near-black canvas backdrop */
+    --bg-soft: #161b22;       /* raised panels */
+    --ink: #e6edf3;           /* primary text */
+    --ink-dim: #9aa7b4;       /* secondary text */
+    --line: #2a313c;          /* hairline borders */
+    --accent: #6ea8fe;        /* brand blue */
+    /* Region category colors — echo tldraw's palette so the demo feels like
+       the real product, where color = category (not slide sequence). */
+    --c-red: #e5534b;
+    --c-blue: #4c8dff;
+    --c-green: #3fb950;
+    --c-orange: #e3953d;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Hero ---------- */
+  header.hero {
+    text-align: center;
+    padding: 72px 24px 40px;
+    background:
+      radial-gradient(900px 380px at 50% -10%, rgba(110, 168, 254, 0.18), transparent 70%);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(110, 168, 254, 0.4);
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin-bottom: 22px;
+  }
+  h1 {
+    font-size: clamp(38px, 6vw, 64px);
+    line-height: 1.05;
+    margin: 0 0 14px;
+    letter-spacing: -0.02em;
+  }
+  h1 .grad {
+    background: linear-gradient(92deg, #6ea8fe, #b692ff 60%, #3fb950);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline {
+    font-size: clamp(17px, 2.4vw, 22px);
+    color: var(--ink-dim);
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Section scaffolding ---------- */
+  section { padding: 48px 0; }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 8px;
+  }
+  h2 { font-size: clamp(26px, 3.6vw, 36px); margin: 0 0 14px; letter-spacing: -0.01em; }
+  h2 + p.lead { color: var(--ink-dim); font-size: 18px; max-width: 760px; margin: 0 0 8px; }
+
+  /* ---------- Live demo stage ---------- */
+  .demo-shell {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--bg-soft);
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  }
+  .demo-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    flex-wrap: wrap;
+  }
+  /* Breadcrumb = the persistent "where am I / how do I get back" device that
+     is LayerDeck's whole defense against Prezi-style seasickness. */
+  .crumbs { display: flex; align-items: center; gap: 6px; font-size: 14px; flex: 1; min-width: 220px; }
+  .crumb {
+    cursor: pointer;
+    color: var(--ink-dim);
+    padding: 3px 9px;
+    border-radius: 7px;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .crumb:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
+  .crumb.current { color: var(--ink); font-weight: 600; }
+  .crumb-sep { color: #4b5563; }
+  .demo-btn {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ink);
+    font-size: 13px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .demo-btn:hover { background: rgba(255, 255, 255, 0.1); }
+  .demo-btn.primary { background: var(--accent); border-color: var(--accent); color: #07101f; font-weight: 600; }
+  .demo-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* The viewport ("stage") clips the much larger world; we move the world
+     under it with a CSS transform to simulate a camera flight. */
+  .stage {
+    position: relative;
+    height: 520px;
+    overflow: hidden;
+    background:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 40px 40px,
+      #0a0e14;
+    cursor: default;
+  }
+  .world {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1200px;
+    height: 800px;
+    transform-origin: 0 0;
+    /* The "camera flight": every zoom is just an eased transform change. */
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .region {
+    position: absolute;
+    border-radius: 14px;
+    border: 2px solid;
+    padding: 16px 18px;
+    cursor: pointer;
+    overflow: hidden;
+    background: rgba(13, 17, 23, 0.72);
+    backdrop-filter: blur(2px);
+    transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+  }
+  .region:hover { box-shadow: 0 0 0 4px rgba(110, 168, 254, 0.18); }
+  .region.is-current { box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.55); }
+  .region .r-title { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .region .r-sub { font-size: 14px; color: var(--ink-dim); margin: 6px 0 0; }
+  .region .r-hint {
+    position: absolute; right: 12px; bottom: 10px;
+    font-size: 11px; color: var(--ink-dim);
+    opacity: 0.7;
+  }
+  /* Category tints applied to border + a soft inner glow. */
+  .region.cat-red    { border-color: var(--c-red);    background: linear-gradient(180deg, rgba(229,83,75,0.14), rgba(13,17,23,0.8)); }
+  .region.cat-blue   { border-color: var(--c-blue);   background: linear-gradient(180deg, rgba(76,141,255,0.14), rgba(13,17,23,0.8)); }
+  .region.cat-green  { border-color: var(--c-green);  background: linear-gradient(180deg, rgba(63,185,80,0.14), rgba(13,17,23,0.8)); }
+  .region.cat-orange { border-color: var(--c-orange); background: linear-gradient(180deg, rgba(227,149,61,0.14), rgba(13,17,23,0.8)); }
+  .region.cat-root   { border-color: #3a4452; background: rgba(13,17,23,0.5); }
+
+  .stage-caption {
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    border-top: 1px solid var(--line);
+    background: rgba(255,255,255,0.02);
+    min-height: 40px;
+  }
+
+  /* ---------- Feature grid ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 12px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    background: var(--bg-soft);
+  }
+  .card .ic { font-size: 24px; }
+  .card h3 { margin: 12px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--ink-dim); font-size: 15px; }
+
+  /* ---------- Comparison ---------- */
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .compare .col { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--bg-soft); }
+  .compare h3 { margin: 0 0 10px; font-size: 18px; }
+  .compare .axis { font-size: 13px; color: var(--ink-dim); margin: 0 0 14px; }
+  .compare ul { margin: 0; padding-left: 18px; color: var(--ink-dim); font-size: 15px; }
+  .compare li { margin: 6px 0; }
+  .compare .win { border-color: rgba(63, 185, 80, 0.5); box-shadow: 0 0 0 1px rgba(63,185,80,0.2) inset; }
+  .compare .win h3 { color: #5bd16a; }
+
+  /* ---------- Audience ---------- */
+  .aud {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 30px;
+    background: linear-gradient(150deg, rgba(110,168,254,0.08), rgba(182,146,255,0.05));
+  }
+  .aud p { font-size: 17px; color: var(--ink); }
+  .aud .scenario {
+    margin-top: 18px;
+    padding: 18px;
+    border-left: 3px solid var(--accent);
+    background: rgba(0,0,0,0.25);
+    border-radius: 0 10px 10px 0;
+    color: var(--ink-dim);
+    font-size: 16px;
+  }
+  .aud .scenario b { color: var(--ink); }
+
+  /* ---------- Status ---------- */
+  .phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .phase { border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: var(--bg-soft); }
+  .phase .status { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .phase.done .status { color: #5bd16a; }
+  .phase.next .status { color: var(--accent); }
+  .phase h3 { margin: 8px 0 6px; font-size: 17px; }
+  .phase p { margin: 0; color: var(--ink-dim); font-size: 14px; }
+
+  footer { text-align: center; padding: 40px 24px 60px; color: var(--ink-dim); font-size: 13px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="badge">A presentation tool with a second axis</div>
+    <h1>Stop scrolling through slides.<br /><span class="grad">Fly through your pitch.</span></h1>
+    <p class="tagline">
+      LayerDeck replaces the linear slide reel with a <b>recursive zoomable canvas</b>.
+      Your story isn't slide&nbsp;1&nbsp;→&nbsp;2&nbsp;→&nbsp;3 — it's a space you move <i>through</i> and <i>into</i>.
+    </p>
+  </header>
+
+  <!-- ===================== LIVE DEMO ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">See it move</p>
+    <h2>Click anything. The camera flies in.</h2>
+    <p class="lead">
+      This is a live miniature of the real product — a sample sales pitch. Click a region to descend into it,
+      use the breadcrumb to jump back out, or hit <b>Play tour</b> and let it walk the pitch for you.
+    </p>
+
+    <div class="demo-shell" style="margin-top:18px">
+      <div class="demo-bar">
+        <div class="crumbs" id="crumbs"><!-- breadcrumb injected by JS --></div>
+        <button class="demo-btn" id="btn-out">↩ Zoom out</button>
+        <button class="demo-btn primary" id="btn-tour">▶ Play tour</button>
+      </div>
+      <div class="stage">
+        <div class="world" id="world"><!-- regions injected by JS --></div>
+      </div>
+      <div class="stage-caption" id="caption">Viewing the whole pitch. Every colored region is a place you can fly into.</div>
+    </div>
+  </section>
+
+  <!-- ===================== FEATURES ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">What's inside</p>
+    <h2>Built so a salesperson never gets lost</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="ic">🗺️</div>
+        <h3>Structural zoom, not cosmetic</h3>
+        <p>Your zoom level <i>is</i> your position in the content. Zoom in = go deeper into a topic; zoom out = return to the spine. The hierarchy is the navigation.</p>
+      </div>
+      <div class="card">
+        <div class="ic">🧭</div>
+        <h3>Always-on breadcrumb</h3>
+        <p>A persistent "where am I / how do I get back" bar at every depth. One click returns to any ancestor — the antidote to Prezi-style seasickness.</p>
+      </div>
+      <div class="card">
+        <div class="ic">🎥</div>
+        <h3>Smooth camera flights</h3>
+        <p>Click a region and the camera eases in to fit it. No flicker, no jump-cuts — built on the tldraw canvas engine, not hand-rolled transforms.</p>
+      </div>
+      <div class="card">
+        <div class="ic">✏️</div>
+        <h3>Two modes: Present &amp; Edit</h3>
+        <p><b>Present</b> locks the canvas for click-to-zoom delivery. <b>Edit</b> unlocks it so you can draw regions, type content, and nest them to arbitrary depth.</p>
+      </div>
+      <div class="card">
+        <div class="ic">🪆</div>
+        <h3>Author by drawing &amp; nesting</h3>
+        <p>Draw a region, zoom in, draw smaller regions inside it. The spatial hierarchy you see is the data structure — no file-tree editing, no manual.</p>
+      </div>
+      <div class="card">
+        <div class="ic">💾</div>
+        <h3>Import &amp; export as JSON</h3>
+        <p>Pitches are portable JSON trees. Export to share or version; import to load. Structure and layout travel together, cleanly separated from rendering.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUDIENCE ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">Who it's for</p>
+    <h2>Sales &amp; client pitches — the first beachhead</h2>
+    <div class="aud">
+      <p>
+        LayerDeck is built for the <b>rep driving a live pitch on a laptop or screen, in the room with a prospect.</b>
+        Sales conversations are inherently non-linear: the prospect asks about pricing, raises an objection, circles
+        back to value. PowerPoint forces you to guess the slide order in advance and then arrow-key-hunt when reality
+        doesn't match. LayerDeck lets you <b>follow the prospect instead.</b>
+      </p>
+      <div class="scenario">
+        <b>In the room:</b> You're on the value story. The prospect interrupts — <i>"What does this cost?"</i>
+        You zoom straight to <b>Pricing</b>. They push back on ROI — you zoom into <b>Proof</b> and the case study
+        that answers it, then zoom back out to the spine without ever losing your place. The breadcrumb always shows
+        where you are.
+      </div>
+      <p style="margin-top:18px; color:var(--ink-dim); font-size:15px">
+        Beyond sales, the same spatial model fits anyone whose story has <b>depth, not just sequence</b> — solution
+        engineers, founders pitching investors, consultants walking a client through nested findings. Sales is simply
+        the sharpest first wedge: high stakes, live delivery, and conversations that never go in a straight line.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== HOW IT'S DIFFERENT ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">How it's different</p>
+    <h2>One axis vs. two</h2>
+    <div class="compare">
+      <div class="col">
+        <h3>PowerPoint</h3>
+        <p class="axis">One axis — linear sequence</p>
+        <ul>
+          <li>Slide 1 → 2 → 3, fixed order</li>
+          <li>Jumping around means arrow-key fumbling</li>
+          <li>Depth is faked with hidden backup slides</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Prezi</h3>
+        <p class="axis">Zoom, but cosmetic</p>
+        <ul>
+          <li>Zoom is a transition <i>effect</i>, not structure</li>
+          <li>Arbitrary motion → audiences get seasick</li>
+          <li>Easy to feel lost with no "way back"</li>
+        </ul>
+      </div>
+      <div class="col win">
+        <h3>LayerDeck</h3>
+        <p class="axis">Two axes — sequence + depth</p>
+        <ul>
+          <li>Zoom <i>is</i> your position in the hierarchy</li>
+          <li>Follow the conversation, not a script</li>
+          <li>Persistent breadcrumb — never lost</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== STATUS ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">Where the build is</p>
+    <h2>Roadmap</h2>
+    <div class="phases">
+      <div class="phase done">
+        <div class="status">✓ Shipped</div>
+        <h3>Phase A — Spatial canvas</h3>
+        <p>Pitch tree rendered on tldraw with click-to-zoom camera flights and a persistent breadcrumb.</p>
+      </div>
+      <div class="phase done">
+        <div class="status">✓ Shipped</div>
+        <h3>Phase B — Authoring</h3>
+        <p>Edit / Present modes, draw-and-nest authoring on canvas, and JSON import / export.</p>
+      </div>
+      <div class="phase next">
+        <div class="status">→ Next</div>
+        <h3>Phase C — Present mode</h3>
+        <p>Fullscreen, keyboard-driven delivery with 3–5 one-touch "anchor" regions (offer, proof, close).</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    LayerDeck — a recursive zoomable-canvas presentation tool. Demo reel built for an internal walkthrough.
+  </footer>
+
+<script>
+/* ======================================================================
+   Live demo logic. A tiny re-creation of LayerDeck's core loop so the page
+   can SHOW the "zoom is structure" idea rather than merely describe it.
+   The model is intentionally the same shape as the real product's PitchNode
+   tree: each region has {id, title, subtitle, color, box, children}.
+   ====================================================================== */
+
+// The sample pitch. Boxes are in absolute "world" coordinates (1200 x 800)
+// to keep the demo math simple — the real app stores layout relative to each
+// parent, but the on-screen result is identical.
+const WORLD_W = 1200, WORLD_H = 800;
+
+const PITCH = {
+  id: 'root', title: 'Acme CRM', subtitle: 'Sales pitch', cat: 'root',
+  box: { x: 0, y: 0, w: WORLD_W, h: WORLD_H },
+  children: [
+    { id: 'problem', title: 'The Problem', subtitle: "Your reps are losing winnable deals", cat: 'red',
+      box: { x: 70, y: 70, w: 500, h: 300 }, children: [
+        { id: 'slow', title: 'Slow follow-up', subtitle: 'Leads go cold in hours', cat: 'red', box: { x: 100, y: 150, w: 200, h: 150 } },
+        { id: 'blind', title: 'No visibility', subtitle: "Pipeline is a guess", cat: 'red', box: { x: 330, y: 150, w: 210, h: 150 } },
+      ] },
+    { id: 'solution', title: 'The Solution', subtitle: 'Acme CRM', cat: 'blue',
+      box: { x: 630, y: 70, w: 500, h: 300 }, children: [
+        { id: 'auto', title: 'Auto follow-up', subtitle: 'Reply in seconds, not days', cat: 'blue', box: { x: 660, y: 150, w: 200, h: 150 } },
+        { id: 'live', title: 'Live pipeline', subtitle: 'Every deal, real time', cat: 'blue', box: { x: 890, y: 150, w: 210, h: 150 } },
+      ] },
+    { id: 'proof', title: 'The Proof', subtitle: 'Results customers see', cat: 'green',
+      box: { x: 70, y: 430, w: 500, h: 300 }, children: [
+        { id: 'stat', title: '+32% closed', subtitle: 'Avg. lift in 90 days', cat: 'green', box: { x: 100, y: 510, w: 200, h: 150 } },
+        { id: 'case', title: 'TechCo story', subtitle: '$1.4M new pipeline', cat: 'green', box: { x: 330, y: 510, w: 210, h: 150 } },
+      ] },
+    { id: 'price', title: 'Pricing', subtitle: 'Simple, per seat', cat: 'orange',
+      box: { x: 630, y: 430, w: 500, h: 300 }, children: [
+        { id: 'starter', title: 'Starter', subtitle: '$29 / seat / mo', cat: 'orange', box: { x: 660, y: 510, w: 200, h: 150 } },
+        { id: 'pro', title: 'Pro', subtitle: '$79 / seat / mo', cat: 'orange', box: { x: 890, y: 510, w: 210, h: 150 } },
+      ] },
+  ],
+};
+
+// ----- Flatten the tree into lookup maps (node + parent + ancestor path) ----
+const nodeById = new Map();
+const parentOf = new Map();
+(function index(node, parent) {
+  nodeById.set(node.id, node);
+  parentOf.set(node.id, parent ? parent.id : null);
+  (node.children || []).forEach((c) => index(c, node));
+})(PITCH, null);
+
+// Ancestor chain from root down to the given id (inclusive) — drives breadcrumb.
+function pathTo(id) {
+  const chain = [];
+  let cur = id;
+  while (cur) { chain.unshift(cur); cur = parentOf.get(cur); }
+  return chain;
+}
+
+// ----- Render every region once; we never re-create them, just re-style ----
+const worldEl = document.getElementById('world');
+const stageEl = document.querySelector('.stage');
+
+function renderRegions(node) {
+  const el = document.createElement('div');
+  el.className = `region cat-${node.cat}`;
+  el.dataset.id = node.id;
+  el.style.left = node.box.x + 'px';
+  el.style.top = node.box.y + 'px';
+  el.style.width = node.box.w + 'px';
+  el.style.height = node.box.h + 'px';
+  const hasKids = (node.children || []).length > 0;
+  el.innerHTML =
+    `<p class="r-title">${node.title}</p>` +
+    (node.subtitle ? `<p class="r-sub">${node.subtitle}</p>` : '') +
+    (hasKids && node.id !== 'root' ? `<span class="r-hint">click to zoom in »</span>` : '');
+  // Clicking a region flies the camera to it (and cancels any running tour).
+  el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); flyTo(node.id); });
+  worldEl.appendChild(el);
+  (node.children || []).forEach(renderRegions);
+}
+renderRegions(PITCH);
+
+// ----- The camera: fit a region's box into the stage via a CSS transform ----
+let currentId = 'root';
+
+function flyTo(id, caption) {
+  currentId = id;
+  const node = nodeById.get(id);
+  const b = node.box;
+  const stageW = stageEl.clientWidth;
+  const stageH = stageEl.clientHeight;
+  const pad = 0.86; // leave breathing room so the region doesn't kiss the edges
+  // Scale so the region fits the stage, then translate so it's centered.
+  const scale = Math.min(stageW / b.w, stageH / b.h) * pad;
+  const tx = (stageW - b.w * scale) / 2 - b.x * scale;
+  const ty = (stageH - b.h * scale) / 2 - b.y * scale;
+  worldEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+
+  // Highlight the current region and refresh the chrome.
+  document.querySelectorAll('.region').forEach((r) =>
+    r.classList.toggle('is-current', r.dataset.id === id));
+  renderCrumbs();
+  document.getElementById('btn-out').disabled = parentOf.get(id) === null;
+  setCaption(caption || defaultCaption(node));
+}
+
+function defaultCaption(node) {
+  const kids = (node.children || []).length;
+  if (node.id === 'root') return 'Viewing the whole pitch. Every colored region is a place you can fly into.';
+  if (kids) return `Inside "${node.title}". Click a child to go deeper, or use the breadcrumb to climb back out.`;
+  return `A leaf: "${node.title}" — ${node.subtitle}. This is the deepest detail on this branch.`;
+}
+function setCaption(text) { document.getElementById('caption').textContent = text; }
+
+// ----- Breadcrumb: the persistent "where am I / how do I get back" ----
+function renderCrumbs() {
+  const el = document.getElementById('crumbs');
+  el.innerHTML = '';
+  const chain = pathTo(currentId);
+  chain.forEach((id, i) => {
+    if (i > 0) {
+      const sep = document.createElement('span');
+      sep.className = 'crumb-sep';
+      sep.textContent = '›';
+      el.appendChild(sep);
+    }
+    const c = document.createElement('span');
+    c.className = 'crumb' + (id === currentId ? ' current' : '');
+    c.textContent = nodeById.get(id).title;
+    c.addEventListener('click', () => { stopTour(); flyTo(id); });
+    el.appendChild(c);
+  });
+}
+
+// ----- Controls ----
+document.getElementById('btn-out').addEventListener('click', () => {
+  stopTour();
+  const parent = parentOf.get(currentId);
+  if (parent) flyTo(parent);
+});
+// Clicking empty stage backdrop zooms out one level — a natural "step back".
+stageEl.addEventListener('click', () => {
+  stopTour();
+  const parent = parentOf.get(currentId);
+  if (parent) flyTo(parent);
+});
+
+// ----- Auto tour: walks the pitch to make the reel sizzle hands-free ----
+// Each step is [regionId, caption, dwell-ms]. The sequence mimics a real,
+// non-linear sales conversation: state the problem, jump to proof when
+// challenged, swing to price, close.
+const TOUR = [
+  ['root',     'Here is the whole pitch at a glance — four regions, color-coded by category.', 2200],
+  ['problem',  'Open on the problem: reps are losing winnable deals.', 1900],
+  ['slow',     'Zoom into the sharpest pain — leads going cold.', 1900],
+  ['solution', 'The prospect is sold on the pain. Swing to the solution.', 2100],
+  ['live',     'Show the standout capability: a live pipeline.', 1900],
+  ['proof',    '"Does it actually work?" — jump straight to proof.', 2000],
+  ['stat',     '+32% more closed deals in 90 days. The objection is answered.', 2000],
+  ['price',    '"What does it cost?" — fly to pricing on demand.', 2000],
+  ['root',     'And zoom all the way back out to the spine. Never lost, never out of order.', 2400],
+];
+let tourTimer = null;
+let tourStep = 0;
+
+function runTourStep() {
+  if (tourStep >= TOUR.length) { stopTour(); return; }
+  const [id, cap, dwell] = TOUR[tourStep];
+  flyTo(id, cap);
+  tourStep += 1;
+  tourTimer = setTimeout(runTourStep, dwell);
+}
+function startTour() {
+  stopTour();
+  tourStep = 0;
+  document.getElementById('btn-tour').textContent = '■ Stop tour';
+  runTourStep();
+}
+function stopTour() {
+  if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; }
+  document.getElementById('btn-tour').textContent = '▶ Play tour';
+}
+document.getElementById('btn-tour').addEventListener('click', () => {
+  tourTimer ? stopTour() : startTour();
+});
+
+// ----- Boot ----
+// Initial fit, and re-fit on resize so the camera stays correct.
+flyTo('root');
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => flyTo(currentId), 120);
+});
+</script>
+</body>
+</html>
