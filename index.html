@@ -3,320 +3,407 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LayerDeck — Sizzle Reel</title>
+<title>Branchline — Sizzle Reel</title>
+<meta name="description" content="Branchline — a presentation tool laid out like a transit map: a main line of slides with skippable, zoomable branches of detail." />
+<!-- Favicon in Beck-map language: a main line, a 45° branch, and a white
+     interchange circle at the junction. Generic transit-diagram conventions —
+     deliberately NOT a roundel (TfL's ring-and-bar device is a trademark). -->
+<link
+  rel="icon"
+  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FBFAF7'/%3E%3Cpath d='M4 13h24' stroke='%231D3FAA' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M14 13l10 10' stroke='%230098A6' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='14' cy='13' r='4.2' fill='white' stroke='%23131B2E' stroke-width='2.6'/%3E%3C/svg%3E"
+/>
 <style>
   /* ----------------------------------------------------------------------
-     LayerDeck sizzle reel — a single, dependency-free page that both
-     EXPLAINS the product and DEMONSTRATES its core "zoom is structure"
-     mechanic with a live, clickable mini-canvas. Everything (markup, style,
-     behavior) lives in this one file so it can be opened or emailed anywhere.
+     Branchline sizzle reel — a single dependency-free page that EXPLAINS the
+     product and DEMONSTRATES its core mechanic (a main line with skippable,
+     zoomable branches) with a live, clickable mini-canvas.
+
+     DESIGN NOTES — "pocket map" aesthetic, done without touching TfL IP:
+     · Ground is warm paper, ink is near-black, cards are white — the clean
+       print feel of a folded transit map.
+     · Display type is Hammersmith One (SIL OFL 1.1, © Sorkin Type Co), an
+       open homage to Edward Johnston's lettering — embedded below as base64
+       so the page stays one self-contained file. Johnston itself is TfL's
+       licensed corporate face, so it is not used.
+     · Lines are solid color liveries; interchanges are white circles with a
+       colored ring; branches leave at map angles. These are generic metro-
+       diagram conventions, not TfL marks. No roundel appears anywhere.
+     · Palette is transit-INSPIRED and deliberately not TfL's corporate
+       blue/red pairing nor the exact Underground line hex values.
      ---------------------------------------------------------------------- */
 
-  :root {
-    --bg: #0d1117;            /* near-black canvas backdrop */
-    --bg-soft: #161b22;       /* raised panels */
-    --ink: #e6edf3;           /* primary text */
-    --ink-dim: #9aa7b4;       /* secondary text */
-    --line: #2a313c;          /* hairline borders */
-    --accent: #6ea8fe;        /* brand blue */
-    /* Region category colors — echo tldraw's palette so the demo feels like
-       the real product, where color = category (not slide sequence). */
-    --c-red: #e5534b;
-    --c-blue: #4c8dff;
-    --c-green: #3fb950;
-    --c-orange: #e3953d;
+  @font-face {
+    font-family: 'Hammersmith One';
+    src: url(data:font/woff2;base64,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) format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
   }
 
+  :root {
+    --paper: #FBFAF7;         /* page ground — warm print paper */
+    --card: #FFFFFF;          /* raised surfaces */
+    --ink: #131B2E;           /* primary text — deep blue-black ink */
+    --ink-soft: #454E63;      /* long-form body text */
+    --ink-dim: #5A6172;       /* secondary text */
+    --hair: #E4E0D6;          /* hairline rules, card borders */
+    --btn-edge: #D8D4C9;      /* control borders */
+    /* Line liveries — transit-inspired, not TfL's values. Color = category. */
+    --c-indigo: #1D3FAA;      /* the main-line blue; also the brand accent */
+    --c-teal:   #0098A6;
+    --c-violet: #6B4FA1;
+    --c-amber:  #C25E00;
+    --c-green:  #007A33;
+    --c-red:    #D7263D;
+    --font-display: 'Hammersmith One', 'Gill Sans MT', 'Gill Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
+    --font-body: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  }
   * { box-sizing: border-box; }
-
   html, body {
     margin: 0;
-    background: var(--bg);
+    background: var(--paper);
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-body);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
-  /* ---------- Hero ---------- */
-  header.hero {
-    text-align: center;
-    padding: 72px 24px 40px;
-    background:
-      radial-gradient(900px 380px at 50% -10%, rgba(110, 168, 254, 0.18), transparent 70%);
-  }
-  .badge {
-    display: inline-block;
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent);
-    border: 1px solid rgba(110, 168, 254, 0.4);
-    border-radius: 999px;
-    padding: 5px 14px;
-    margin-bottom: 22px;
-  }
-  h1 {
-    font-size: clamp(38px, 6vw, 64px);
-    line-height: 1.05;
-    margin: 0 0 14px;
-    letter-spacing: -0.02em;
-  }
-  h1 .grad {
-    background: linear-gradient(92deg, #6ea8fe, #b692ff 60%, #3fb950);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .tagline {
-    font-size: clamp(17px, 2.4vw, 22px);
-    color: var(--ink-dim);
-    max-width: 680px;
-    margin: 0 auto;
+  /* A strip of line liveries across the very top — the "map cover" flourish. */
+  .lines-strip {
+    height: 6px;
+    background: linear-gradient(90deg,
+      var(--c-indigo) 0 20%, var(--c-teal) 20% 40%, var(--c-violet) 40% 60%,
+      var(--c-amber) 60% 80%, var(--c-green) 80% 100%);
   }
 
-  /* ---------- Section scaffolding ---------- */
-  section { padding: 48px 0; }
-  .eyebrow {
+  /* ---------- Hero ---------- */
+  header.hero { text-align: center; padding: 64px 24px 30px; }
+  .brandlock { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .brandlock .brand-mark { width: 44px; height: auto; display: block; }
+  .brandlock .brandword { font-family: var(--font-display); font-weight: 400; font-size: 27px; letter-spacing: 0; }
+  .badge {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 20px;
     font-size: 12px;
-    letter-spacing: 0.16em;
+    font-weight: 700;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: var(--accent);
-    margin: 0 0 8px;
+    color: var(--c-indigo);
+    border: 1.5px solid rgba(29, 63, 170, 0.35);
+    border-radius: 999px;
+    padding: 6px 16px;
+    background: var(--card);
   }
-  h2 { font-size: clamp(26px, 3.6vw, 36px); margin: 0 0 14px; letter-spacing: -0.01em; }
-  h2 + p.lead { color: var(--ink-dim); font-size: 18px; max-width: 760px; margin: 0 0 8px; }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(38px, 5.6vw, 62px);
+    line-height: 1.08;
+    margin: 0 0 18px;
+    letter-spacing: 0;
+  }
+  /* A thick rounded "line" under the key words — the tube-map gesture, in type. */
+  .u {
+    background-repeat: no-repeat;
+    background-size: 100% 0.13em;
+    background-position: 0 94%;
+    padding-bottom: 0.06em;
+  }
+  .u-blue { background-image: linear-gradient(var(--c-indigo), var(--c-indigo)); }
+  .u-teal { background-image: linear-gradient(var(--c-teal), var(--c-teal)); }
+  .tagline { font-size: clamp(17px, 2.3vw, 21px); color: var(--ink-soft); max-width: 720px; margin: 0 auto; }
+  .tagline b { color: var(--ink); }
+
+  /* ---------- Sections ---------- */
+  section { padding: 46px 0; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c-indigo); margin: 0 0 8px; }
+  h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(25px, 3.4vw, 34px); margin: 0 0 12px; letter-spacing: 0; }
+  h2 + p.lead { color: var(--ink-dim); font-size: 17.5px; max-width: 780px; margin: 0 0 8px; }
+  h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; }
 
   /* ---------- Live demo stage ---------- */
   .demo-shell {
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--bg-soft);
+    border: 1.5px solid var(--hair);
+    border-radius: 14px;
+    background: var(--card);
     overflow: hidden;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 14px 40px rgba(19, 27, 46, 0.08);
+    margin-top: 18px;
   }
-  .demo-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.02);
-    flex-wrap: wrap;
-  }
-  /* Breadcrumb = the persistent "where am I / how do I get back" device that
-     is LayerDeck's whole defense against Prezi-style seasickness. */
-  .crumbs { display: flex; align-items: center; gap: 6px; font-size: 14px; flex: 1; min-width: 220px; }
-  .crumb {
-    cursor: pointer;
-    color: var(--ink-dim);
-    padding: 3px 9px;
-    border-radius: 7px;
-    white-space: nowrap;
-    transition: background 0.15s, color 0.15s;
-  }
-  .crumb:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
-  .crumb.current { color: var(--ink); font-weight: 600; }
-  .crumb-sep { color: #4b5563; }
+  .demo-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1.5px solid var(--hair); flex-wrap: wrap; background: var(--paper); }
+  .readout { display: flex; flex-direction: column; min-width: 190px; flex: 1; }
+  .readout b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
+  .readout .sub { font-size: 12px; color: var(--ink-dim); }
   .demo-btn {
-    border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.04);
+    border: 1.5px solid var(--btn-edge);
+    background: var(--card);
     color: var(--ink);
-    font-size: 13px;
-    padding: 7px 13px;
-    border-radius: 8px;
-    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 13px; font-weight: 600;
+    padding: 7px 12px; border-radius: 8px; cursor: pointer;
     transition: background 0.15s, border-color 0.15s, opacity 0.15s;
   }
-  .demo-btn:hover { background: rgba(255, 255, 255, 0.1); }
-  .demo-btn.primary { background: var(--accent); border-color: var(--accent); color: #07101f; font-weight: 600; }
-  .demo-btn:disabled { opacity: 0.4; cursor: default; }
+  .demo-btn:hover { background: #F3F1EA; }
+  .demo-btn.primary { background: var(--c-indigo); border-color: var(--c-indigo); color: #fff; }
+  .demo-btn.primary:hover { background: #2A4FC0; }
+  .demo-btn:disabled { opacity: 0.35; cursor: default; }
+  .keycaps { display: flex; gap: 6px; }
+  .keycap { font-size: 15px; min-width: 32px; text-align: center; padding: 5px 8px; border-bottom-width: 3px; }
 
-  /* The viewport ("stage") clips the much larger world; we move the world
-     under it with a CSS transform to simulate a camera flight. */
+  /* The stage: white map ground with the pocket map's faint blue index grid. */
   .stage {
-    position: relative;
-    height: 520px;
-    overflow: hidden;
+    position: relative; height: 520px; overflow: hidden;
     background:
-      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 40px 40px,
-      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 40px 40px,
-      #0a0e14;
+      linear-gradient(rgba(29, 63, 170, 0.05) 1px, transparent 1px) 0 0 / 46px 46px,
+      linear-gradient(90deg, rgba(29, 63, 170, 0.05) 1px, transparent 1px) 0 0 / 46px 46px,
+      #FFFFFF;
+    outline: none;
     cursor: default;
   }
-  .world {
-    position: absolute;
-    top: 0; left: 0;
-    width: 1200px;
-    height: 800px;
-    transform-origin: 0 0;
-    /* The "camera flight": every zoom is just an eased transform change. */
-    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .region {
-    position: absolute;
-    border-radius: 14px;
-    border: 2px solid;
-    padding: 16px 18px;
-    cursor: pointer;
-    overflow: hidden;
-    background: rgba(13, 17, 23, 0.72);
-    backdrop-filter: blur(2px);
-    transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
-  }
-  .region:hover { box-shadow: 0 0 0 4px rgba(110, 168, 254, 0.18); }
-  .region.is-current { box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.55); }
-  .region .r-title { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
-  .region .r-sub { font-size: 14px; color: var(--ink-dim); margin: 6px 0 0; }
-  .region .r-hint {
-    position: absolute; right: 12px; bottom: 10px;
-    font-size: 11px; color: var(--ink-dim);
-    opacity: 0.7;
-  }
-  /* Category tints applied to border + a soft inner glow. */
-  .region.cat-red    { border-color: var(--c-red);    background: linear-gradient(180deg, rgba(229,83,75,0.14), rgba(13,17,23,0.8)); }
-  .region.cat-blue   { border-color: var(--c-blue);   background: linear-gradient(180deg, rgba(76,141,255,0.14), rgba(13,17,23,0.8)); }
-  .region.cat-green  { border-color: var(--c-green);  background: linear-gradient(180deg, rgba(63,185,80,0.14), rgba(13,17,23,0.8)); }
-  .region.cat-orange { border-color: var(--c-orange); background: linear-gradient(180deg, rgba(227,149,61,0.14), rgba(13,17,23,0.8)); }
-  .region.cat-root   { border-color: #3a4452; background: rgba(13,17,23,0.5); }
+  .world { position: absolute; top: 0; left: 0; transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+  .world.overview .scene .tag { opacity: 1; }
 
-  .stage-caption {
-    padding: 10px 16px;
-    font-size: 13px;
-    color: var(--ink-dim);
-    border-top: 1px solid var(--line);
-    background: rgba(255,255,255,0.02);
-    min-height: 40px;
-  }
+  .connectors { position: absolute; inset: 0; pointer-events: none; }
+  .spine-line { stroke: var(--c-indigo); stroke-width: 7; stroke-linecap: round; }
+  .branch-line { stroke-width: 5; stroke-linecap: round; }
 
-  /* ---------- Feature grid ---------- */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 18px;
-    margin-top: 12px;
+  /* Scene cards: white with a line-livery stripe along the top edge. */
+  .scene {
+    position: absolute; border-radius: 12px; padding: 18px 22px; cursor: pointer; overflow: visible;
+    background: var(--card);
+    border: 1.5px solid var(--hair);
+    border-top: 5px solid var(--cat);
+    box-shadow: 0 8px 22px rgba(19, 27, 46, 0.07);
+    transition: box-shadow 0.2s, opacity 0.4s;
+    opacity: 0.55;
   }
-  .card {
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 22px;
-    background: var(--bg-soft);
+  .world.overview .scene { opacity: 1; }
+  .scene.current { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat) 40%, transparent), 0 10px 26px rgba(19, 27, 46, 0.12); }
+  .scene .cat { font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--cat); font-weight: 700; }
+  .scene .title { font-family: var(--font-display); font-weight: 400; font-size: 27px; margin: 7px 0 5px; }
+  .scene .sub { font-size: 15px; color: var(--ink-dim); }
+  .scene .more { position: absolute; right: 16px; bottom: 12px; font-size: 12px; color: var(--cat); font-weight: 700; }
+  .scene .tag {
+    position: absolute; left: 0; top: -36px;
+    font-family: var(--font-display); font-weight: 400; font-size: 21px;
+    white-space: nowrap; opacity: 0; transition: opacity 0.4s; color: var(--ink);
   }
-  .card .ic { font-size: 24px; }
-  .card h3 { margin: 12px 0 6px; font-size: 18px; }
+  .scene.step .tag { color: var(--ink-dim); font-size: 18px; }
+
+  .stage-caption { padding: 11px 16px; font-size: 13.5px; color: var(--ink-dim); border-top: 1.5px solid var(--hair); background: var(--paper); min-height: 42px; }
+  .stage-caption b { color: var(--ink); }
+
+  /* ---------- How it works (3 keys) ---------- */
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 14px; }
+  .keycard { border: 1.5px solid var(--hair); border-radius: 12px; padding: 22px; background: var(--card); }
+  .keycard .k {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; height: 42px; padding: 0 10px;
+    border-radius: 9px;
+    background: var(--card);
+    border: 1.5px solid var(--btn-edge); border-bottom-width: 4px;
+    font-size: 19px; font-weight: 700; color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .keycard h3 { margin: 0 0 6px; font-size: 18px; }
+  .keycard p { margin: 0; color: var(--ink-dim); font-size: 15px; }
+
+  /* ---------- Feature grid: line-livery stripes, editorial and clean ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
+  .card { border: 1.5px solid var(--hair); border-left-width: 5px; border-radius: 12px; padding: 20px 22px; background: var(--card); }
+  .grid .card:nth-child(1) { border-left-color: var(--c-indigo); }
+  .grid .card:nth-child(2) { border-left-color: var(--c-teal); }
+  .grid .card:nth-child(3) { border-left-color: var(--c-violet); }
+  .grid .card:nth-child(4) { border-left-color: var(--c-amber); }
+  .grid .card:nth-child(5) { border-left-color: var(--c-green); }
+  .grid .card:nth-child(6) { border-left-color: var(--c-red); }
+  .card h3 { margin: 0 0 6px; font-size: 17.5px; }
   .card p { margin: 0; color: var(--ink-dim); font-size: 15px; }
 
   /* ---------- Comparison ---------- */
   .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-  .compare .col { border: 1px solid var(--line); border-radius: 14px; padding: 22px; background: var(--bg-soft); }
-  .compare h3 { margin: 0 0 10px; font-size: 18px; }
+  .compare .col { border: 1.5px solid var(--hair); border-radius: 12px; padding: 22px; background: var(--card); }
+  .compare h3 { margin: 0 0 4px; font-size: 18px; }
   .compare .axis { font-size: 13px; color: var(--ink-dim); margin: 0 0 14px; }
   .compare ul { margin: 0; padding-left: 18px; color: var(--ink-dim); font-size: 15px; }
   .compare li { margin: 6px 0; }
-  .compare .win { border-color: rgba(63, 185, 80, 0.5); box-shadow: 0 0 0 1px rgba(63,185,80,0.2) inset; }
-  .compare .win h3 { color: #5bd16a; }
+  .compare .win { border-color: var(--c-indigo); background: #F3F6FE; }
+  .compare .win h3 { color: var(--c-indigo); }
 
   /* ---------- Audience ---------- */
-  .aud {
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 30px;
-    background: linear-gradient(150deg, rgba(110,168,254,0.08), rgba(182,146,255,0.05));
-  }
-  .aud p { font-size: 17px; color: var(--ink); }
-  .aud .scenario {
-    margin-top: 18px;
-    padding: 18px;
-    border-left: 3px solid var(--accent);
-    background: rgba(0,0,0,0.25);
-    border-radius: 0 10px 10px 0;
-    color: var(--ink-dim);
-    font-size: 16px;
-  }
-  .aud .scenario b { color: var(--ink); }
+  .aud { border: 1.5px solid #D9E0F5; border-radius: 14px; padding: 30px; background: #F3F6FE; }
+  .aud p { font-size: 17px; color: var(--ink-soft); margin: 0; }
+  .aud p b { color: var(--ink); }
+  .who { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .who span { font-size: 14px; padding: 7px 14px; border: 1.5px solid var(--hair); border-radius: 999px; background: var(--card); color: var(--ink-soft); }
 
-  /* ---------- Status ---------- */
-  .phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-  .phase { border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: var(--bg-soft); }
-  .phase .status { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
-  .phase.done .status { color: #5bd16a; }
-  .phase.next .status { color: var(--accent); }
-  .phase h3 { margin: 8px 0 6px; font-size: 17px; }
-  .phase p { margin: 0; color: var(--ink-dim); font-size: 14px; }
+  /* ---------- Roadmap: drawn as a line diagram ---------- */
+  .phases {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 34px;
+    position: relative;
+    padding-top: 30px;
+  }
+  /* The line itself, running through the five station circles below. */
+  .phases::before {
+    content: '';
+    position: absolute;
+    top: 9px; left: 10%; right: 10%;
+    height: 6px; border-radius: 3px;
+    background: var(--c-indigo);
+  }
+  .phase { position: relative; border: 1.5px solid var(--hair); border-radius: 12px; padding: 16px 18px; background: var(--card); }
+  /* Station circle for each phase, sitting on the line. */
+  .phase::before {
+    content: '';
+    position: absolute;
+    top: -28px; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--card);
+    border: 4px solid var(--c-indigo);
+    box-sizing: content-box;
+  }
+  .phase.done::before { background: var(--c-indigo); }
+  .phase.next::before { width: 14px; height: 14px; top: -29px; }
+  .phase .status { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .phase.done .status { color: var(--c-green); }
+  .phase.next .status { color: var(--c-indigo); }
+  .phase h3 { margin: 8px 0 6px; font-size: 16.5px; }
+  .phase p { margin: 0; color: var(--ink-dim); font-size: 13.5px; }
+  @media (max-width: 860px) {
+    .phases { grid-template-columns: 1fr; padding-top: 0; }
+    .phases::before, .phase::before { display: none; }
+  }
 
-  footer { text-align: center; padding: 40px 24px 60px; color: var(--ink-dim); font-size: 13px; border-top: 1px solid var(--line); }
+  footer { text-align: center; padding: 42px 24px 56px; color: var(--ink-dim); font-size: 13px; border-top: 1.5px solid var(--hair); margin-top: 24px; }
+  footer a { color: var(--c-indigo); }
 </style>
 </head>
 <body>
+  <div class="lines-strip" aria-hidden="true"></div>
 
   <!-- ===================== HERO ===================== -->
   <header class="hero">
-    <div class="badge">A presentation tool with a second axis</div>
-    <h1>Stop scrolling through slides.<br /><span class="grad">Fly through your pitch.</span></h1>
+    <div class="brandlock">
+      <!-- The mark, in Beck-map language: main line, 45° branch, white
+           interchange circle at the junction. No roundel. -->
+      <svg class="brand-mark" viewBox="0 0 44 30" aria-hidden="true">
+        <path d="M2.5 9.5 H41.5" stroke="#1D3FAA" stroke-width="5" stroke-linecap="round" fill="none" />
+        <path d="M16 9.5 L30 23.5" stroke="#0098A6" stroke-width="5" stroke-linecap="round" fill="none" />
+        <circle cx="16" cy="9.5" r="5" fill="#FFFFFF" stroke="#131B2E" stroke-width="2.6" />
+      </svg>
+      <span class="brandword">Branchline</span>
+    </div>
+    <div class="badge">Between PowerPoint and Prezi</div>
+    <h1>Present on the <span class="u u-blue">line</span>.<br /><span class="u u-teal">Branch</span> for the detail.</h1>
     <p class="tagline">
-      LayerDeck replaces the linear slide reel with a <b>recursive zoomable canvas</b>.
-      Your story isn't slide&nbsp;1&nbsp;→&nbsp;2&nbsp;→&nbsp;3 — it's a space you move <i>through</i> and <i>into</i>.
+      <b>Branchline</b> lays your talk out like a transit map: a main <b>line</b> of slides you
+      advance like PowerPoint, with optional, zoomable <b>branches</b> of detail off any stop.
+      Ride a branch when the room wants more, press&nbsp;<b>→</b> to stay on the line when it
+      doesn't. No hunting for a backup slide. No seasickness.
     </p>
   </header>
 
   <!-- ===================== LIVE DEMO ===================== -->
   <section class="wrap">
     <p class="eyebrow">See it move</p>
-    <h2>Click anything. The camera flies in.</h2>
+    <h2>A line you can always advance — with depth you can skip.</h2>
     <p class="lead">
-      This is a live miniature of the real product — a sample sales pitch. Click a region to descend into it,
-      use the breadcrumb to jump back out, or hit <b>Play tour</b> and let it walk the pitch for you.
+      A live miniature of the real product. Use the arrows (or click a scene): <b>→</b> walks the
+      line, <b>↓</b> rides a branch of detail, <b>Esc</b> pops back. Or hit <b>Play tour</b>.
     </p>
 
-    <div class="demo-shell" style="margin-top:18px">
+    <div class="demo-shell">
       <div class="demo-bar">
-        <div class="crumbs" id="crumbs"><!-- breadcrumb injected by JS --></div>
-        <button class="demo-btn" id="btn-out">↩ Zoom out</button>
+        <div class="readout" id="readout"><b>—</b><span class="sub"></span></div>
+        <div class="keycaps">
+          <button class="demo-btn keycap" id="btn-left" title="Previous stop (←)">←</button>
+          <button class="demo-btn keycap" id="btn-down" title="Into detail (↓)">↓</button>
+          <button class="demo-btn keycap" id="btn-up" title="Back up (↑)">↑</button>
+          <button class="demo-btn keycap" id="btn-right" title="Next stop (→)">→</button>
+        </div>
+        <button class="demo-btn" id="btn-overview">▦ Map</button>
         <button class="demo-btn primary" id="btn-tour">▶ Play tour</button>
       </div>
-      <div class="stage">
-        <div class="world" id="world"><!-- regions injected by JS --></div>
+      <div class="stage" id="stage" tabindex="0">
+        <div class="world" id="world"></div>
       </div>
-      <div class="stage-caption" id="caption">Viewing the whole pitch. Every colored region is a place you can fly into.</div>
+      <div class="stage-caption" id="caption"></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOW IT WORKS ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">Three keys is the whole tool</p>
+    <h2>Anyone can drive it in the room</h2>
+    <div class="keys">
+      <div class="keycard">
+        <div class="k">→</div>
+        <h3>Advance the line</h3>
+        <p>Your main story, in a straight line — exactly the reliability of PowerPoint. Press → to move forward, every time.</p>
+      </div>
+      <div class="keycard">
+        <div class="k">↓</div>
+        <h3>Ride a branch</h3>
+        <p>When someone asks "how do you know?", press ↓ to zoom into the branch that answers it. The detail lives right where it belongs.</p>
+      </div>
+      <div class="keycard">
+        <div class="k">Esc</div>
+        <h3>Pop back — and skip</h3>
+        <p>Esc returns to the line in one step. Didn't need the detail? Never open it — pressing → simply skips it. No slide numbers to memorize.</p>
+      </div>
     </div>
   </section>
 
   <!-- ===================== FEATURES ===================== -->
   <section class="wrap">
     <p class="eyebrow">What's inside</p>
-    <h2>Built so a salesperson never gets lost</h2>
+    <h2>Depth without the vertigo</h2>
     <div class="grid">
-      <div class="card">
-        <div class="ic">🗺️</div>
-        <h3>Structural zoom, not cosmetic</h3>
-        <p>Your zoom level <i>is</i> your position in the content. Zoom in = go deeper into a topic; zoom out = return to the spine. The hierarchy is the navigation.</p>
+      <div class="card"><h3>Always a way back</h3><p>A persistent minimap, progress dots, and a context-aware hint bar answer "where am I / how do I get back" at every moment. The antidote to Prezi seasickness.</p></div>
+      <div class="card"><h3>Skippable branches</h3><p>Detail is attached to the point it supports, not buried in an appendix. Take the detour or don't — the audience never sees the branch you skip.</p></div>
+      <div class="card"><h3>Smooth camera flights</h3><p>Every move is a single eased transform between known slide frames. Crisp and calm — no free-zoom jitter, no jump cuts.</p></div>
+      <div class="card"><h3>Real content</h3><p>Text, images, files, shapes, and per-element entrance animations. Build a slide that stands on its own, then attach the depth.</p></div>
+      <div class="card"><h3>The whole talk as a map</h3><p>Press O to see every stop and branch as one diagram — one line, detail dropping beneath — and fly anywhere with a click.</p></div>
+      <div class="card"><h3>Portable decks</h3><p>Author in Edit, deliver in Present, and export the whole thing as one self-contained JSON file — images and attachments embedded.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== HOW IT'S DIFFERENT ===================== -->
+  <section class="wrap">
+    <p class="eyebrow">How it's different</p>
+    <h2>Keep the good half of each</h2>
+    <div class="compare">
+      <div class="col">
+        <h3>PowerPoint</h3>
+        <p class="axis">Reliable, but flat</p>
+        <ul>
+          <li>A dependable straight line 1 → 2 → 3</li>
+          <li>"Depth" = hidden backup slides</li>
+          <li>Jumping to one means "what slide was that?"</li>
+        </ul>
       </div>
-      <div class="card">
-        <div class="ic">🧭</div>
-        <h3>Always-on breadcrumb</h3>
-        <p>A persistent "where am I / how do I get back" bar at every depth. One click returns to any ancestor — the antidote to Prezi-style seasickness.</p>
+      <div class="col">
+        <h3>Prezi</h3>
+        <p class="axis">Deep, but dizzying</p>
+        <ul>
+          <li>Zoom and space to move through</li>
+          <li>Arbitrary infinite zoom → seasick audiences</li>
+          <li>Easy to get lost with no clear way back</li>
+        </ul>
       </div>
-      <div class="card">
-        <div class="ic">🎥</div>
-        <h3>Smooth camera flights</h3>
-        <p>Click a region and the camera eases in to fit it. No flicker, no jump-cuts — built on the tldraw canvas engine, not hand-rolled transforms.</p>
-      </div>
-      <div class="card">
-        <div class="ic">✏️</div>
-        <h3>Two modes: Present &amp; Edit</h3>
-        <p><b>Present</b> locks the canvas for click-to-zoom delivery. <b>Edit</b> unlocks it so you can draw regions, type content, and nest them to arbitrary depth.</p>
-      </div>
-      <div class="card">
-        <div class="ic">🪆</div>
-        <h3>Author by drawing &amp; nesting</h3>
-        <p>Draw a region, zoom in, draw smaller regions inside it. The spatial hierarchy you see is the data structure — no file-tree editing, no manual.</p>
-      </div>
-      <div class="card">
-        <div class="ic">💾</div>
-        <h3>Import &amp; export as JSON</h3>
-        <p>Pitches are portable JSON trees. Export to share or version; import to load. Structure and layout travel together, cleanly separated from rendering.</p>
+      <div class="col win">
+        <h3>Branchline</h3>
+        <p class="axis">A main line + skippable branches</p>
+        <ul>
+          <li>Advance the line like PowerPoint (→)</li>
+          <li>Ride bounded, attached detail (↓)</li>
+          <li>Always a map and a one-key way back</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -324,282 +411,283 @@
   <!-- ===================== AUDIENCE ===================== -->
   <section class="wrap">
     <p class="eyebrow">Who it's for</p>
-    <h2>Sales &amp; client pitches — the first beachhead</h2>
+    <h2>Anyone whose story has depth, not just sequence</h2>
     <div class="aud">
       <p>
-        LayerDeck is built for the <b>rep driving a live pitch on a laptop or screen, in the room with a prospect.</b>
-        Sales conversations are inherently non-linear: the prospect asks about pricing, raises an objection, circles
-        back to value. PowerPoint forces you to guess the slide order in advance and then arrow-key-hunt when reality
-        doesn't match. LayerDeck lets you <b>follow the prospect instead.</b>
+        Every good talk has a clean through-line and a pile of "if they ask" detail behind it.
+        Branchline is for <b>anyone who has to read the room</b> and decide, live, how deep to go —
+        without breaking the flow or fumbling for a slide.
       </p>
-      <div class="scenario">
-        <b>In the room:</b> You're on the value story. The prospect interrupts — <i>"What does this cost?"</i>
-        You zoom straight to <b>Pricing</b>. They push back on ROI — you zoom into <b>Proof</b> and the case study
-        that answers it, then zoom back out to the spine without ever losing your place. The breadcrumb always shows
-        where you are.
-      </div>
-      <p style="margin-top:18px; color:var(--ink-dim); font-size:15px">
-        Beyond sales, the same spatial model fits anyone whose story has <b>depth, not just sequence</b> — solution
-        engineers, founders pitching investors, consultants walking a client through nested findings. Sales is simply
-        the sharpest first wedge: high stakes, live delivery, and conversations that never go in a straight line.
-      </p>
-    </div>
-  </section>
-
-  <!-- ===================== HOW IT'S DIFFERENT ===================== -->
-  <section class="wrap">
-    <p class="eyebrow">How it's different</p>
-    <h2>One axis vs. two</h2>
-    <div class="compare">
-      <div class="col">
-        <h3>PowerPoint</h3>
-        <p class="axis">One axis — linear sequence</p>
-        <ul>
-          <li>Slide 1 → 2 → 3, fixed order</li>
-          <li>Jumping around means arrow-key fumbling</li>
-          <li>Depth is faked with hidden backup slides</li>
-        </ul>
-      </div>
-      <div class="col">
-        <h3>Prezi</h3>
-        <p class="axis">Zoom, but cosmetic</p>
-        <ul>
-          <li>Zoom is a transition <i>effect</i>, not structure</li>
-          <li>Arbitrary motion → audiences get seasick</li>
-          <li>Easy to feel lost with no "way back"</li>
-        </ul>
-      </div>
-      <div class="col win">
-        <h3>LayerDeck</h3>
-        <p class="axis">Two axes — sequence + depth</p>
-        <ul>
-          <li>Zoom <i>is</i> your position in the hierarchy</li>
-          <li>Follow the conversation, not a script</li>
-          <li>Persistent breadcrumb — never lost</li>
-        </ul>
+      <div class="who">
+        <span>Teachers &amp; lecturers</span>
+        <span>Founders &amp; PMs</span>
+        <span>Analysts &amp; researchers</span>
+        <span>Engineers</span>
+        <span>Consultants</span>
+        <span>Conference speakers</span>
+        <span>Sales &amp; solutions</span>
       </div>
     </div>
   </section>
 
-  <!-- ===================== STATUS ===================== -->
+  <!-- ===================== ROADMAP ===================== -->
   <section class="wrap">
-    <p class="eyebrow">Where the build is</p>
-    <h2>Roadmap</h2>
+    <p class="eyebrow">Where the line is headed</p>
+    <h2>A growing network</h2>
+    <p class="lead">The prototype is the first line open end to end. From here it becomes a network.</p>
     <div class="phases">
       <div class="phase done">
-        <div class="status">✓ Shipped</div>
-        <h3>Phase A — Spatial canvas</h3>
-        <p>Pitch tree rendered on tldraw with click-to-zoom camera flights and a persistent breadcrumb.</p>
-      </div>
-      <div class="phase done">
-        <div class="status">✓ Shipped</div>
-        <h3>Phase B — Authoring</h3>
-        <p>Edit / Present modes, draw-and-nest authoring on canvas, and JSON import / export.</p>
+        <div class="status">✓ First line open</div>
+        <h3>The engine</h3>
+        <p>Main line + branches, camera flights, the map, a wayfinding HUD, and portable one-file decks. Working today.</p>
       </div>
       <div class="phase next">
         <div class="status">→ Next</div>
-        <h3>Phase C — Present mode</h3>
-        <p>Fullscreen, keyboard-driven delivery with 3–5 one-touch "anchor" regions (offer, proof, close).</p>
+        <h3>Rolling stock</h3>
+        <p>Interchange dots as first-class portals, richer content, line liveries (themes), and build order.</p>
+      </div>
+      <div class="phase">
+        <div class="status">Later</div>
+        <h3>Live service</h3>
+        <p>A driver's-cab presenter view — next stop, available branches, notes, a timer — plus clicker support.</p>
+      </div>
+      <div class="phase">
+        <div class="status">Later</div>
+        <h3>Interchanges</h3>
+        <p>Import PowerPoint, export PDF / PPTX / MP4, share links, and self-guided journeys to leave behind.</p>
+      </div>
+      <div class="phase">
+        <div class="status">Horizon</div>
+        <h3>Signals &amp; data</h3>
+        <p>AI plots a line from an outline — and branch analytics reveal which detours your audience actually rode.</p>
       </div>
     </div>
   </section>
 
   <footer>
-    LayerDeck — a recursive zoomable-canvas presentation tool. Demo reel built for an internal walkthrough.
+    <b>Branchline</b> — a main line of slides with skippable, zoomable branches.<br />
+    Prototype: <a href="https://github.com/MattSnively/LayerDeck">github.com/MattSnively/LayerDeck</a> ·
+    One self-contained HTML file. Display type: Hammersmith One (SIL OFL 1.1).
   </footer>
 
 <script>
 /* ======================================================================
-   Live demo logic. A tiny re-creation of LayerDeck's core loop so the page
-   can SHOW the "zoom is structure" idea rather than merely describe it.
-   The model is intentionally the same shape as the real product's PitchNode
-   tree: each region has {id, title, subtitle, color, box, children}.
+   Live demo — a miniature of Branchline's main-line + branch model. The data
+   is the same shape as the real product: a line of stops, each optionally
+   carrying a branch (an ordered list of detail steps). Position is
+   { i: stopIndex, depth }, and every move flies a CSS-transform camera to
+   the target scene's box. Bounded on purpose — one main line, drop-downs of
+   detail — so it never turns into an infinite Prezi fractal.
    ====================================================================== */
 
-// The sample pitch. Boxes are in absolute "world" coordinates (1200 x 800)
-// to keep the demo math simple — the real app stores layout relative to each
-// parent, but the on-screen result is identical.
-const WORLD_W = 1200, WORLD_H = 800;
+// Scene box size + gaps in "world" coordinates.
+const W = 440, H = 250, GX = 190, GY = 130;
 
-const PITCH = {
-  id: 'root', title: 'Acme CRM', subtitle: 'Sales pitch', cat: 'root',
-  box: { x: 0, y: 0, w: WORLD_W, h: WORLD_H },
-  children: [
-    { id: 'problem', title: 'The Problem', subtitle: "Your reps are losing winnable deals", cat: 'red',
-      box: { x: 70, y: 70, w: 500, h: 300 }, children: [
-        { id: 'slow', title: 'Slow follow-up', subtitle: 'Leads go cold in hours', cat: 'red', box: { x: 100, y: 150, w: 200, h: 150 } },
-        { id: 'blind', title: 'No visibility', subtitle: "Pipeline is a guess", cat: 'red', box: { x: 330, y: 150, w: 210, h: 150 } },
-      ] },
-    { id: 'solution', title: 'The Solution', subtitle: 'Acme CRM', cat: 'blue',
-      box: { x: 630, y: 70, w: 500, h: 300 }, children: [
-        { id: 'auto', title: 'Auto follow-up', subtitle: 'Reply in seconds, not days', cat: 'blue', box: { x: 660, y: 150, w: 200, h: 150 } },
-        { id: 'live', title: 'Live pipeline', subtitle: 'Every deal, real time', cat: 'blue', box: { x: 890, y: 150, w: 210, h: 150 } },
-      ] },
-    { id: 'proof', title: 'The Proof', subtitle: 'Results customers see', cat: 'green',
-      box: { x: 70, y: 430, w: 500, h: 300 }, children: [
-        { id: 'stat', title: '+32% closed', subtitle: 'Avg. lift in 90 days', cat: 'green', box: { x: 100, y: 510, w: 200, h: 150 } },
-        { id: 'case', title: 'TechCo story', subtitle: '$1.4M new pipeline', cat: 'green', box: { x: 330, y: 510, w: 210, h: 150 } },
-      ] },
-    { id: 'price', title: 'Pricing', subtitle: 'Simple, per seat', cat: 'orange',
-      box: { x: 630, y: 430, w: 500, h: 300 }, children: [
-        { id: 'starter', title: 'Starter', subtitle: '$29 / seat / mo', cat: 'orange', box: { x: 660, y: 510, w: 200, h: 150 } },
-        { id: 'pro', title: 'Pro', subtitle: '$79 / seat / mo', cat: 'orange', box: { x: 890, y: 510, w: 210, h: 150 } },
-      ] },
-  ],
-};
-
-// ----- Flatten the tree into lookup maps (node + parent + ancestor path) ----
-const nodeById = new Map();
-const parentOf = new Map();
-(function index(node, parent) {
-  nodeById.set(node.id, node);
-  parentOf.set(node.id, parent ? parent.id : null);
-  (node.children || []).forEach((c) => index(c, node));
-})(PITCH, null);
-
-// Ancestor chain from root down to the given id (inclusive) — drives breadcrumb.
-function pathTo(id) {
-  const chain = [];
-  let cur = id;
-  while (cur) { chain.unshift(cur); cur = parentOf.get(cur); }
-  return chain;
-}
-
-// ----- Render every region once; we never re-create them, just re-style ----
-const worldEl = document.getElementById('world');
-const stageEl = document.querySelector('.stage');
-
-function renderRegions(node) {
-  const el = document.createElement('div');
-  el.className = `region cat-${node.cat}`;
-  el.dataset.id = node.id;
-  el.style.left = node.box.x + 'px';
-  el.style.top = node.box.y + 'px';
-  el.style.width = node.box.w + 'px';
-  el.style.height = node.box.h + 'px';
-  const hasKids = (node.children || []).length > 0;
-  el.innerHTML =
-    `<p class="r-title">${node.title}</p>` +
-    (node.subtitle ? `<p class="r-sub">${node.subtitle}</p>` : '') +
-    (hasKids && node.id !== 'root' ? `<span class="r-hint">click to zoom in »</span>` : '');
-  // Clicking a region flies the camera to it (and cancels any running tour).
-  el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); flyTo(node.id); });
-  worldEl.appendChild(el);
-  (node.children || []).forEach(renderRegions);
-}
-renderRegions(PITCH);
-
-// ----- The camera: fit a region's box into the stage via a CSS transform ----
-let currentId = 'root';
-
-function flyTo(id, caption) {
-  currentId = id;
-  const node = nodeById.get(id);
-  const b = node.box;
-  const stageW = stageEl.clientWidth;
-  const stageH = stageEl.clientHeight;
-  const pad = 0.86; // leave breathing room so the region doesn't kiss the edges
-  // Scale so the region fits the stage, then translate so it's centered.
-  const scale = Math.min(stageW / b.w, stageH / b.h) * pad;
-  const tx = (stageW - b.w * scale) / 2 - b.x * scale;
-  const ty = (stageH - b.h * scale) / 2 - b.y * scale;
-  worldEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
-
-  // Highlight the current region and refresh the chrome.
-  document.querySelectorAll('.region').forEach((r) =>
-    r.classList.toggle('is-current', r.dataset.id === id));
-  renderCrumbs();
-  document.getElementById('btn-out').disabled = parentOf.get(id) === null;
-  setCaption(caption || defaultCaption(node));
-}
-
-function defaultCaption(node) {
-  const kids = (node.children || []).length;
-  if (node.id === 'root') return 'Viewing the whole pitch. Every colored region is a place you can fly into.';
-  if (kids) return `Inside "${node.title}". Click a child to go deeper, or use the breadcrumb to climb back out.`;
-  return `A leaf: "${node.title}" — ${node.subtitle}. This is the deepest detail on this branch.`;
-}
-function setCaption(text) { document.getElementById('caption').textContent = text; }
-
-// ----- Breadcrumb: the persistent "where am I / how do I get back" ----
-function renderCrumbs() {
-  const el = document.getElementById('crumbs');
-  el.innerHTML = '';
-  const chain = pathTo(currentId);
-  chain.forEach((id, i) => {
-    if (i > 0) {
-      const sep = document.createElement('span');
-      sep.className = 'crumb-sep';
-      sep.textContent = '›';
-      el.appendChild(sep);
-    }
-    const c = document.createElement('span');
-    c.className = 'crumb' + (id === currentId ? ' current' : '');
-    c.textContent = nodeById.get(id).title;
-    c.addEventListener('click', () => { stopTour(); flyTo(id); });
-    el.appendChild(c);
-  });
-}
-
-// ----- Controls ----
-document.getElementById('btn-out').addEventListener('click', () => {
-  stopTour();
-  const parent = parentOf.get(currentId);
-  if (parent) flyTo(parent);
-});
-// Clicking empty stage backdrop zooms out one level — a natural "step back".
-stageEl.addEventListener('click', () => {
-  stopTour();
-  const parent = parentOf.get(currentId);
-  if (parent) flyTo(parent);
-});
-
-// ----- Auto tour: walks the pitch to make the reel sizzle hands-free ----
-// Each step is [regionId, caption, dwell-ms]. The sequence mimics a real,
-// non-linear sales conversation: state the problem, jump to proof when
-// challenged, swing to price, close.
-const TOUR = [
-  ['root',     'Here is the whole pitch at a glance — four regions, color-coded by category.', 2200],
-  ['problem',  'Open on the problem: reps are losing winnable deals.', 1900],
-  ['slow',     'Zoom into the sharpest pain — leads going cold.', 1900],
-  ['solution', 'The prospect is sold on the pain. Swing to the solution.', 2100],
-  ['live',     'Show the standout capability: a live pipeline.', 1900],
-  ['proof',    '"Does it actually work?" — jump straight to proof.', 2000],
-  ['stat',     '+32% more closed deals in 90 days. The objection is answered.', 2000],
-  ['price',    '"What does it cost?" — fly to pricing on demand.', 2000],
-  ['root',     'And zoom all the way back out to the spine. Never lost, never out of order.', 2400],
+// The sample talk (generic, for "anyone").
+const DECK = [
+  { title: 'Your talk', sub: 'the whole story at a glance', cat: 'indigo' },
+  { title: 'The idea', sub: 'one clear point', cat: 'teal', branch: [
+    { title: 'The evidence', sub: 'why it holds up' },
+    { title: 'An example', sub: 'what it looks like' },
+  ] },
+  { title: 'How it works', sub: 'the moving parts', cat: 'violet', branch: [
+    { title: 'Part one, up close', sub: 'the tricky bit' },
+  ] },
+  { title: 'The results', sub: 'what changed', cat: 'amber', branch: [
+    { title: 'The method', sub: 'how we measured' },
+    { title: 'The caveats', sub: "what it doesn't say" },
+  ] },
+  { title: "What's next", sub: 'the ask', cat: 'green' },
 ];
-let tourTimer = null;
-let tourStep = 0;
 
-function runTourStep() {
-  if (tourStep >= TOUR.length) { stopTour(); return; }
-  const [id, cap, dwell] = TOUR[tourStep];
-  flyTo(id, cap);
-  tourStep += 1;
-  tourTimer = setTimeout(runTourStep, dwell);
-}
-function startTour() {
-  stopTour();
-  tourStep = 0;
-  document.getElementById('btn-tour').textContent = '■ Stop tour';
-  runTourStep();
-}
-function stopTour() {
-  if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; }
-  document.getElementById('btn-tour').textContent = '▶ Play tour';
-}
-document.getElementById('btn-tour').addEventListener('click', () => {
-  tourTimer ? stopTour() : startTour();
+const worldEl = document.getElementById('world');
+const stageEl = document.getElementById('stage');
+const captionEl = document.getElementById('caption');
+const readoutEl = document.getElementById('readout');
+
+// World box for a position: stops march right; branch steps drop straight down.
+function boxOf(i, depth) { return { x: i * (W + GX), y: depth * (H + GY), w: W, h: H }; }
+function branchLen(i) { return (DECK[i].branch || []).length; }
+function sceneData(i, depth) { return depth === 0 ? DECK[i] : DECK[i].branch[depth - 1]; }
+
+// ----- Build the world once: connectors behind, a card per scene ----------
+let worldW = 0, worldH = 0;
+DECK.forEach((stop, i) => {
+  worldW = Math.max(worldW, i * (W + GX) + W);
+  worldH = Math.max(worldH, (branchLen(i)) * (H + GY) + H);
+});
+worldEl.style.width = worldW + 'px';
+worldEl.style.height = worldH + 'px';
+
+// Line liveries: color = category, resolved from the CSS custom properties so
+// the palette lives in exactly one place (the :root block above).
+const cats = { indigo: 'var(--c-indigo)', teal: 'var(--c-teal)', violet: 'var(--c-violet)', amber: 'var(--c-amber)', green: 'var(--c-green)' };
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.createElementNS(NS, 'svg');
+svg.setAttribute('class', 'connectors');
+svg.setAttribute('width', worldW); svg.setAttribute('height', worldH);
+svg.setAttribute('viewBox', `0 0 ${worldW} ${worldH}`);
+const center = (i, d) => ({ x: boxOf(i, d).x + W / 2, y: boxOf(i, d).y + H / 2 });
+const addLine = (a, b, cls, color) => {
+  const l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', a.x); l.setAttribute('y1', a.y);
+  l.setAttribute('x2', b.x); l.setAttribute('y2', b.y);
+  l.setAttribute('class', cls);
+  if (color) l.style.stroke = color; // branch lines carry their stop's livery
+  svg.appendChild(l);
+};
+for (let i = 0; i < DECK.length - 1; i++) addLine(center(i, 0), center(i + 1, 0), 'spine-line');
+DECK.forEach((stop, i) => {
+  for (let d = 0; d < branchLen(i); d++) addLine(center(i, d), center(i, d + 1), 'branch-line', cats[stop.cat]);
 });
 
-// ----- Boot ----
-// Initial fit, and re-fit on resize so the camera stays correct.
-flyTo('root');
-let resizeTimer = null;
+// Interchange circles: metro-map convention — a WHITE-filled circle with a
+// colored ring where a branch leaves the main line. Clickable: it's the portal
+// straight into that branch.
+DECK.forEach((stop, i) => {
+  if (branchLen(i) === 0) return;
+  const b = boxOf(i, 0);
+  const cx = b.x + W / 2, cy = b.y + H + 24;
+  const ring = document.createElementNS(NS, 'circle');
+  ring.setAttribute('cx', cx); ring.setAttribute('cy', cy); ring.setAttribute('r', 13);
+  ring.setAttribute('fill', '#FFFFFF');
+  ring.style.stroke = cats[stop.cat];
+  ring.style.strokeWidth = '5';
+  ring.style.pointerEvents = 'auto';
+  ring.style.cursor = 'pointer';
+  ring.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); goto(i, 1); });
+  svg.appendChild(ring);
+});
+worldEl.appendChild(svg);
+
+const sceneEls = new Map(); // "i.depth" -> element
+function makeScene(i, depth) {
+  const d = sceneData(i, depth);
+  const box = boxOf(i, depth);
+  const el = document.createElement('div');
+  el.className = 'scene' + (depth > 0 ? ' step' : '');
+  el.style.left = box.x + 'px'; el.style.top = box.y + 'px';
+  el.style.width = W + 'px'; el.style.height = H + 'px';
+  el.style.setProperty('--cat', cats[DECK[i].cat]);
+  const hasKids = depth === 0 && branchLen(i) > 0;
+  el.innerHTML =
+    `<span class="tag">${depth > 0 ? '↳ ' : ''}${d.title}</span>` +
+    `<div class="cat">${depth === 0 ? 'Stop ' + (i + 1) : 'Detail ' + depth}</div>` +
+    `<div class="title">${d.title}</div>` +
+    `<div class="sub">${d.sub}</div>` +
+    (hasKids ? `<span class="more">↓ ${branchLen(i)} more</span>` : '');
+  el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); goto(i, depth); });
+  worldEl.appendChild(el);
+  sceneEls.set(i + '.' + depth, el);
+}
+DECK.forEach((stop, i) => { makeScene(i, 0); for (let d = 1; d <= branchLen(i); d++) makeScene(i, d); });
+
+// ----- Camera ----------------------------------------------------------
+let curI = 0, curDepth = 0, overview = false;
+function fitTo(box, pad) {
+  const sw = stageEl.clientWidth, sh = stageEl.clientHeight;
+  const scale = Math.min(sw / box.w, sh / box.h) * pad;
+  const tx = (sw - box.w * scale) / 2 - box.x * scale;
+  const ty = (sh - box.h * scale) / 2 - box.y * scale;
+  worldEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+}
+function worldBox() { return { x: 0, y: 0, w: worldW, h: worldH }; }
+
+function highlight() {
+  sceneEls.forEach((el, key) => el.classList.toggle('current', key === curI + '.' + curDepth && !overview));
+}
+function setReadout() {
+  if (overview) { readoutEl.innerHTML = `<b>The map</b><span class="sub">the whole line — click any scene</span>`; return; }
+  const d = sceneData(curI, curDepth);
+  if (curDepth === 0) readoutEl.innerHTML = `<b>${d.title}</b><span class="sub">Stop ${curI + 1} of ${DECK.length}</span>`;
+  else readoutEl.innerHTML = `<b>${d.title}</b><span class="sub">${DECK[curI].title} · branch ${curDepth} of ${branchLen(curI)}</span>`;
+}
+function setButtons() {
+  document.getElementById('btn-left').disabled = overview || curI === 0;
+  document.getElementById('btn-right').disabled = overview || curI === DECK.length - 1;
+  document.getElementById('btn-down').disabled = overview || curDepth >= branchLen(curI);
+  document.getElementById('btn-up').disabled = overview || curDepth === 0;
+}
+function defaultCaption() {
+  if (overview) return 'The whole talk as a map: one <b>line</b> across the top, <b>branches</b> of detail dropping beneath. Click anything to fly there.';
+  if (curDepth > 0) return `Riding a <b>branch</b> — optional detail attached to "${DECK[curI].title}". <b>↑</b>/<b>Esc</b> pops back to the line.`;
+  if (branchLen(curI) > 0) return `On the <b>line</b>. This stop is an interchange — <b>${branchLen(curI)}</b> detail slides below. Press <b>↓</b> to ride the branch, or <b>→</b> to stay on the line.`;
+  return 'On the <b>line</b> — your main story. Press <b>→</b> to keep it moving.';
+}
+
+function goto(i, depth, caption) {
+  overview = false; worldEl.classList.remove('overview');
+  curI = i; curDepth = depth;
+  fitTo(boxOf(i, depth), 0.9);
+  highlight(); setReadout(); setButtons();
+  captionEl.innerHTML = caption || defaultCaption();
+}
+function showOverview() {
+  overview = true; worldEl.classList.add('overview');
+  fitTo(worldBox(), 0.82);
+  highlight(); setReadout(); setButtons();
+  captionEl.innerHTML = defaultCaption();
+}
+
+// ----- Intents ---------------------------------------------------------
+function next() { if (curI < DECK.length - 1) goto(curI + 1, 0); }
+function prev() { if (curI > 0) goto(curI - 1, 0); }
+function dive() { if (curDepth < branchLen(curI)) goto(curI, curDepth + 1); }
+function climb() { if (curDepth > 0) goto(curI, curDepth - 1); }
+function popSpine() { if (curDepth > 0) goto(curI, 0); }
+
+// ----- Controls --------------------------------------------------------
+document.getElementById('btn-left').addEventListener('click', () => { stopTour(); prev(); });
+document.getElementById('btn-right').addEventListener('click', () => { stopTour(); next(); });
+document.getElementById('btn-down').addEventListener('click', () => { stopTour(); dive(); });
+document.getElementById('btn-up').addEventListener('click', () => { stopTour(); climb(); });
+document.getElementById('btn-overview').addEventListener('click', () => { stopTour(); overview ? goto(curI, curDepth) : showOverview(); });
+
+stageEl.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
+  stopTour();
+  if (k === 'ArrowRight') overview ? goto(curI, curDepth) : next();
+  else if (k === 'ArrowLeft') overview ? goto(curI, curDepth) : prev();
+  else if (k === 'ArrowDown') overview ? goto(curI, curDepth) : dive();
+  else if (k === 'ArrowUp') overview ? goto(curI, curDepth) : climb();
+  else if (k === 'Escape') overview ? goto(curI, curDepth) : popSpine();
+  else if (k === 'o' || k === 'O') overview ? goto(curI, curDepth) : showOverview();
+});
+
+// ----- Auto tour: dramatize ride-the-branch vs. stay-on-the-line --------
+const TOUR = [
+  { f: () => showOverview(), cap: 'Here is the whole talk — one <b>line</b> across the top, optional <b>branches</b> beneath.', t: 2400 },
+  { f: () => goto(0, 0), cap: 'Open on the line. Just your main story, like any deck.', t: 1900 },
+  { f: () => goto(1, 0, 'On "The idea." Someone asks: <b>"how do you know?"</b>'), t: 2100 },
+  { f: () => goto(1, 1), cap: 'Press <b>↓</b> — ride the branch to the evidence.', t: 2000 },
+  { f: () => goto(1, 2), cap: 'Deeper still: a concrete example. All attached to this one point.', t: 2000 },
+  { f: () => goto(2, 0, 'Convinced — so <b>skip the rest</b>. Press <b>→</b> and the branch is simply not shown.'), t: 2500 },
+  { f: () => goto(3, 0, 'At "The results." This time they want the method.'), t: 2100 },
+  { f: () => goto(3, 1), cap: 'Press <b>↓</b> for how it was measured…', t: 1900 },
+  { f: () => goto(3, 0, '…then <b>Esc</b> pops straight back to the line.'), t: 2100 },
+  { f: () => goto(4, 0, 'Land the ask. Never lost, never hunting for a slide.'), t: 2200 },
+  { f: () => showOverview(), cap: 'One line. Skippable, zoomable branches. That is Branchline.', t: 2600 },
+];
+let tourTimer = null, tourStep = 0;
+function runStep() {
+  if (tourStep >= TOUR.length) { stopTour(); return; }
+  const s = TOUR[tourStep++];
+  s.f(); if (s.cap) captionEl.innerHTML = s.cap;
+  tourTimer = setTimeout(runStep, s.t);
+}
+function startTour() { stopTourTimerOnly(); tourStep = 0; document.getElementById('btn-tour').textContent = '■ Stop tour'; runStep(); }
+function stopTourTimerOnly() { if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; } }
+function stopTour() { stopTourTimerOnly(); document.getElementById('btn-tour').textContent = '▶ Play tour'; }
+document.getElementById('btn-tour').addEventListener('click', () => { tourTimer ? stopTour() : startTour(); });
+
+// ----- Boot ------------------------------------------------------------
+goto(0, 0);
+let resizeT = null;
 window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => flyTo(currentId), 120);
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { overview ? fitTo(worldBox(), 0.82) : fitTo(boxOf(curI, curDepth), 0.9); }, 120);
 });
 </script>
 </body>
