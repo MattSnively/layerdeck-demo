@@ -213,12 +213,14 @@
   /* ---------- Feature grid: line-livery stripes, editorial and clean ---------- */
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
   .card { border: 1.5px solid var(--hair); border-left-width: 5px; border-radius: 12px; padding: 20px 22px; background: var(--card); }
-  .grid .card:nth-child(1) { border-left-color: var(--c-indigo); }
-  .grid .card:nth-child(2) { border-left-color: var(--c-teal); }
-  .grid .card:nth-child(3) { border-left-color: var(--c-violet); }
-  .grid .card:nth-child(4) { border-left-color: var(--c-amber); }
-  .grid .card:nth-child(5) { border-left-color: var(--c-green); }
-  .grid .card:nth-child(6) { border-left-color: var(--c-red); }
+  /* Six liveries cycling, so the stripes keep working however many cards
+     there are — the set has grown once already. */
+  .grid .card:nth-child(6n + 1) { border-left-color: var(--c-indigo); }
+  .grid .card:nth-child(6n + 2) { border-left-color: var(--c-teal); }
+  .grid .card:nth-child(6n + 3) { border-left-color: var(--c-violet); }
+  .grid .card:nth-child(6n + 4) { border-left-color: var(--c-amber); }
+  .grid .card:nth-child(6n + 5) { border-left-color: var(--c-green); }
+  .grid .card:nth-child(6n)     { border-left-color: var(--c-red); }
   .card h3 { margin: 0 0 6px; font-size: 17.5px; }
   .card p { margin: 0; color: var(--ink-dim); font-size: 15px; }
 
@@ -364,12 +366,15 @@
     <p class="eyebrow">What's inside</p>
     <h2>Depth without the vertigo</h2>
     <div class="grid">
-      <div class="card"><h3>Always a way back</h3><p>A persistent minimap, progress dots, and a context-aware hint bar answer "where am I / how do I get back" at every moment. The antidote to Prezi seasickness.</p></div>
+      <div class="card"><h3>Always a way back</h3><p>A persistent minimap, progress dots, and a context-aware hint bar answer "where am I / how do I get back" at every moment. Press O to see the whole talk as one diagram and fly anywhere with a click. The antidote to Prezi seasickness.</p></div>
       <div class="card"><h3>Skippable branches</h3><p>Detail is attached to the point it supports, not buried in an appendix. Take the detour or don't — the audience never sees the branch you skip.</p></div>
-      <div class="card"><h3>Smooth camera flights</h3><p>Every move is a single eased transform between known slide frames. Crisp and calm — no free-zoom jitter, no jump cuts.</p></div>
-      <div class="card"><h3>Real content</h3><p>Text, images, files, shapes, and per-element entrance animations. Build a slide that stands on its own, then attach the depth.</p></div>
-      <div class="card"><h3>The whole talk as a map</h3><p>Press O to see every stop and branch as one diagram — one line, detail dropping beneath — and fly anywhere with a click.</p></div>
-      <div class="card"><h3>Portable decks</h3><p>Author in Edit, deliver in Present, and export the whole thing as one self-contained JSON file — images and attachments embedded.</p></div>
+      <div class="card"><h3>Branches from branches</h3><p>Detail can carry its own detail, two levels below the line. Capped on purpose: bounded depth hanging off a reliable spine is the opposite of an infinite canvas.</p></div>
+      <div class="card"><h3>Builds on your clicker</h3><p>Text, images, files, shapes and charts, with entrance and exit builds grouped so a teaser and its replacement swap on a single press. Space walks the beats; → always skips them.</p></div>
+      <div class="card"><h3>A presenter's cockpit</h3><p>A second-screen view with the next beat, your speaker notes, a timer, and live thumbnails at the real build state. Drive it from there, or from a clicker. B blacks the room out.</p></div>
+      <div class="card"><h3>Charts from your data</h3><p>Bar, line and donut charts drawn live from the numbers you type — never a pasted screenshot. Edit the data and the chart redraws; change the livery and it restyles.</p></div>
+      <div class="card"><h3>Line liveries</h3><p>Midnight, Daylight and Empire restyle the whole deck — surfaces, ink, and chart series — while leaving anything you art-directed by hand exactly as you set it.</p></div>
+      <div class="card"><h3>Routes to start from</h3><p>Begin with The Pitch, The Lecture or The Status Update — real lines with branch detail and speaker notes already in place — then make them yours.</p></div>
+      <div class="card"><h3>Portable decks</h3><p>Author in Edit, deliver in Present, and export the whole thing as one self-contained JSON file — images, attachments, notes and builds all embedded.</p></div>
     </div>
   </section>
 
@@ -434,27 +439,27 @@
   <section class="wrap">
     <p class="eyebrow">Where the line is headed</p>
     <h2>A growing network</h2>
-    <p class="lead">The prototype is the first line open end to end. From here it becomes a network.</p>
+    <p class="lead">Three sections are open end to end. From here it becomes a network.</p>
     <div class="phases">
       <div class="phase done">
-        <div class="status">✓ First line open</div>
+        <div class="status">✓ Open</div>
         <h3>The engine</h3>
-        <p>Main line + branches, camera flights, the map, a wayfinding HUD, and portable one-file decks. Working today.</p>
+        <p>Main line + branches, camera flights, the map, a wayfinding HUD, and portable one-file decks.</p>
+      </div>
+      <div class="phase done">
+        <div class="status">✓ Open</div>
+        <h3>Rolling stock</h3>
+        <p>Interchange dots as first-class portals, click-driven builds, live charts, line liveries, Routes to start from, and branches that carry their own branches.</p>
+      </div>
+      <div class="phase done">
+        <div class="status">✓ Open</div>
+        <h3>Live service</h3>
+        <p>A driver's-cab presenter view — next beat, notes, a timer, live thumbnails — plus clicker keys and blackout.</p>
       </div>
       <div class="phase next">
         <div class="status">→ Next</div>
-        <h3>Rolling stock</h3>
-        <p>Interchange dots as first-class portals, richer content, line liveries (themes), and build order.</p>
-      </div>
-      <div class="phase">
-        <div class="status">Later</div>
-        <h3>Live service</h3>
-        <p>A driver's-cab presenter view — next stop, available branches, notes, a timer — plus clicker support.</p>
-      </div>
-      <div class="phase">
-        <div class="status">Later</div>
         <h3>Interchanges</h3>
-        <p>Import PowerPoint, export PDF / PPTX / MP4, share links, and self-guided journeys to leave behind.</p>
+        <p>Export to PDF, import from PowerPoint, share links, and self-guided journeys to leave behind.</p>
       </div>
       <div class="phase">
         <div class="status">Horizon</div>
