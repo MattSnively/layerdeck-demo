@@ -485,14 +485,20 @@
    detail — so it never turns into an infinite Prezi fractal.
    ====================================================================== */
 
-// Scene box size + gaps in "world" coordinates.
-const W = 440, H = 250, GX = 190, GY = 130;
+// Scene box size + gaps in "world" coordinates. INDENT is how far a
+// sub-branch shifts right — far enough that its parent's trunk stays visible
+// beside it, so the map keeps reading as lines rather than a stack.
+const W = 440, H = 250, GX = 190, GY = 130, INDENT = 250;
 
-// The sample talk (generic, for "anyone").
+// The sample talk. A branch may carry its OWN branch — the same two-levels-
+// below-the-line shape the real product allows, and the reason the map has a
+// diagonal in it.
 const DECK = [
   { title: 'Your talk', sub: 'the whole story at a glance', cat: 'indigo' },
   { title: 'The idea', sub: 'one clear point', cat: 'teal', branch: [
-    { title: 'The evidence', sub: 'why it holds up' },
+    { title: 'The evidence', sub: 'why it holds up', branch: [
+      { title: 'The raw numbers', sub: 'for the one who really asks' },
+    ] },
     { title: 'An example', sub: 'what it looks like' },
   ] },
   { title: 'How it works', sub: 'the moving parts', cat: 'violet', branch: [
@@ -510,17 +516,62 @@ const stageEl = document.getElementById('stage');
 const captionEl = document.getElementById('caption');
 const readoutEl = document.getElementById('readout');
 
-// World box for a position: stops march right; branch steps drop straight down.
-function boxOf(i, depth) { return { x: i * (W + GX), y: depth * (H + GY), w: W, h: H }; }
-function branchLen(i) { return (DECK[i].branch || []).length; }
-function sceneData(i, depth) { return depth === 0 ? DECK[i] : DECK[i].branch[depth - 1]; }
+// ----- Addressing: a position is a stop plus a PATH down its branch tree ----
+// path []    → the stop itself, on the line
+// path [0]   → its first branch step
+// path [0,0] → that step's own first sub-step
+const keyOf = (i, path) => i + ':' + path.join('.');
+const childrenAt = (i, path) => {
+  let steps = DECK[i].branch;
+  for (const idx of path) steps = steps && steps[idx] && steps[idx].branch;
+  return steps || [];
+};
+function nodeAt(i, path) {
+  let node = DECK[i], steps = DECK[i].branch;
+  for (const idx of path) { node = steps && steps[idx]; steps = node && node.branch; }
+  return node;
+}
+// Depth-first reading order within a stop: the stop, then each step and its
+// whole subtree before the next sibling — exactly what ↓ walks.
+function subtreePaths(i) {
+  const out = [[]];
+  const walk = (steps, base) => (steps || []).forEach((s, j) => {
+    const path = base.concat(j);
+    out.push(path);
+    walk(s.branch, path);
+  });
+  walk(DECK[i].branch, []);
+  return out;
+}
 
-// ----- Build the world once: connectors behind, a card per scene ----------
-let worldW = 0, worldH = 0;
-DECK.forEach((stop, i) => {
-  worldW = Math.max(worldW, i * (W + GX) + W);
-  worldH = Math.max(worldH, (branchLen(i)) * (H + GY) + H);
-});
+// ----- Layout: every node in a stop's subtree gets its own row -------------
+// Stops have variable pitch, so a stop with deep detail is wider and its
+// neighbours slide over to make room.
+const boxes = new Map();
+let worldW = 0, worldH = H;
+(function layout() {
+  let baseX = 0;
+  DECK.forEach((stop, i) => {
+    let row = 0, maxLevel = 0;
+    for (const path of subtreePaths(i)) {
+      const level = path.length;
+      const box = {
+        x: baseX + Math.max(0, level - 1) * INDENT,
+        y: row * (H + GY),
+        w: W, h: H,
+      };
+      boxes.set(keyOf(i, path), box);
+      worldH = Math.max(worldH, box.y + H);
+      maxLevel = Math.max(maxLevel, level);
+      row += 1;
+    }
+    const width = W + Math.max(0, maxLevel - 1) * INDENT;
+    worldW = Math.max(worldW, baseX + width);
+    baseX += width + GX;
+  });
+})();
+const boxOf = (i, path) => boxes.get(keyOf(i, path));
+
 worldEl.style.width = worldW + 'px';
 worldEl.style.height = worldH + 'px';
 
@@ -532,8 +583,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = document.createElementNS(NS, 'svg');
 svg.setAttribute('class', 'connectors');
 svg.setAttribute('width', worldW); svg.setAttribute('height', worldH);
-svg.setAttribute('viewBox', `0 0 ${worldW} ${worldH}`);
-const center = (i, d) => ({ x: boxOf(i, d).x + W / 2, y: boxOf(i, d).y + H / 2 });
+svg.setAttribute('viewBox', '0 0 ' + worldW + ' ' + worldH);
+const center = (i, path) => { const b = boxOf(i, path); return { x: b.x + W / 2, y: b.y + H / 2 }; };
 const addLine = (a, b, cls, color) => {
   const l = document.createElementNS(NS, 'line');
   l.setAttribute('x1', a.x); l.setAttribute('y1', a.y);
@@ -542,89 +593,129 @@ const addLine = (a, b, cls, color) => {
   if (color) l.style.stroke = color; // branch lines carry their stop's livery
   svg.appendChild(l);
 };
-for (let i = 0; i < DECK.length - 1; i++) addLine(center(i, 0), center(i + 1, 0), 'spine-line');
+for (let i = 0; i < DECK.length - 1; i++) addLine(center(i, []), center(i + 1, []), 'spine-line');
+// Each parent joins its FIRST child, then siblings chain — vertical down a
+// column, diagonal where a sub-branch indents right.
 DECK.forEach((stop, i) => {
-  for (let d = 0; d < branchLen(i); d++) addLine(center(i, d), center(i, d + 1), 'branch-line', cats[stop.cat]);
+  const walk = (base) => childrenAt(i, base).forEach((_, j) => {
+    const from = j === 0 ? base : base.concat(j - 1);
+    addLine(center(i, from), center(i, base.concat(j)), 'branch-line', cats[stop.cat]);
+    walk(base.concat(j));
+  });
+  walk([]);
 });
 
 // Interchange circles: metro-map convention — a WHITE-filled circle with a
-// colored ring where a branch leaves the main line. Clickable: it's the portal
-// straight into that branch.
+// colored ring wherever a branch leaves. On EVERY node that has children, not
+// just on the line, so a sub-branch announces itself the same way.
 DECK.forEach((stop, i) => {
-  if (branchLen(i) === 0) return;
-  const b = boxOf(i, 0);
-  const cx = b.x + W / 2, cy = b.y + H + 24;
-  const ring = document.createElementNS(NS, 'circle');
-  ring.setAttribute('cx', cx); ring.setAttribute('cy', cy); ring.setAttribute('r', 13);
-  ring.setAttribute('fill', '#FFFFFF');
-  ring.style.stroke = cats[stop.cat];
-  ring.style.strokeWidth = '5';
-  ring.style.pointerEvents = 'auto';
-  ring.style.cursor = 'pointer';
-  ring.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); goto(i, 1); });
-  svg.appendChild(ring);
+  const walk = (base) => {
+    if (childrenAt(i, base).length) {
+      const b = boxOf(i, base);
+      const ring = document.createElementNS(NS, 'circle');
+      ring.setAttribute('cx', b.x + W / 2); ring.setAttribute('cy', b.y + H + 24);
+      ring.setAttribute('r', 13);
+      ring.setAttribute('fill', '#FFFFFF');
+      ring.style.stroke = cats[stop.cat];
+      ring.style.strokeWidth = '5';
+      ring.style.pointerEvents = 'auto';
+      ring.style.cursor = 'pointer';
+      ring.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); goto(i, base.concat(0)); });
+      svg.appendChild(ring);
+    }
+    childrenAt(i, base).forEach((_, j) => walk(base.concat(j)));
+  };
+  walk([]);
 });
 worldEl.appendChild(svg);
 
-const sceneEls = new Map(); // "i.depth" -> element
-function makeScene(i, depth) {
-  const d = sceneData(i, depth);
-  const box = boxOf(i, depth);
-  const el = document.createElement('div');
-  el.className = 'scene' + (depth > 0 ? ' step' : '');
-  el.style.left = box.x + 'px'; el.style.top = box.y + 'px';
-  el.style.width = W + 'px'; el.style.height = H + 'px';
-  el.style.setProperty('--cat', cats[DECK[i].cat]);
-  const hasKids = depth === 0 && branchLen(i) > 0;
-  el.innerHTML =
-    `<span class="tag">${depth > 0 ? '↳ ' : ''}${d.title}</span>` +
-    `<div class="cat">${depth === 0 ? 'Stop ' + (i + 1) : 'Detail ' + depth}</div>` +
-    `<div class="title">${d.title}</div>` +
-    `<div class="sub">${d.sub}</div>` +
-    (hasKids ? `<span class="more">↓ ${branchLen(i)} more</span>` : '');
-  el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); goto(i, depth); });
-  worldEl.appendChild(el);
-  sceneEls.set(i + '.' + depth, el);
-}
-DECK.forEach((stop, i) => { makeScene(i, 0); for (let d = 1; d <= branchLen(i); d++) makeScene(i, d); });
+const sceneEls = new Map();
+DECK.forEach((stop, i) => {
+  for (const path of subtreePaths(i)) {
+    const d = nodeAt(i, path);
+    const box = boxOf(i, path);
+    const level = path.length;
+    const el = document.createElement('div');
+    el.className = 'scene' + (level > 0 ? ' step' : '');
+    el.style.left = box.x + 'px'; el.style.top = box.y + 'px';
+    el.style.width = W + 'px'; el.style.height = H + 'px';
+    el.style.setProperty('--cat', cats[stop.cat]);
+    el.dataset.key = keyOf(i, path);
+    const kids = childrenAt(i, path).length;
+    const label = level === 0
+      ? 'Stop ' + (i + 1)
+      : 'Detail ' + path.map((n) => n + 1).join('.');
+    el.innerHTML =
+      '<span class="tag">' + '↳ '.repeat(level) + d.title + '</span>' +
+      '<div class="cat">' + label + '</div>' +
+      '<div class="title">' + d.title + '</div>' +
+      '<div class="sub">' + d.sub + '</div>' +
+      (kids ? '<span class="more">↓ ' + kids + ' more</span>' : '');
+    el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); goto(i, path); });
+    worldEl.appendChild(el);
+    sceneEls.set(keyOf(i, path), el);
+  }
+});
 
 // ----- Camera ----------------------------------------------------------
-let curI = 0, curDepth = 0, overview = false;
+let curI = 0, curPath = [], overview = false;
 function fitTo(box, pad) {
   const sw = stageEl.clientWidth, sh = stageEl.clientHeight;
   const scale = Math.min(sw / box.w, sh / box.h) * pad;
   const tx = (sw - box.w * scale) / 2 - box.x * scale;
   const ty = (sh - box.h * scale) / 2 - box.y * scale;
-  worldEl.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  worldEl.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
 }
 function worldBox() { return { x: 0, y: 0, w: worldW, h: worldH }; }
 
 function highlight() {
-  sceneEls.forEach((el, key) => el.classList.toggle('current', key === curI + '.' + curDepth && !overview));
+  const active = keyOf(curI, curPath);
+  sceneEls.forEach((el, key) => el.classList.toggle('current', key === active && !overview));
 }
 function setReadout() {
-  if (overview) { readoutEl.innerHTML = `<b>The map</b><span class="sub">the whole line — click any scene</span>`; return; }
-  const d = sceneData(curI, curDepth);
-  if (curDepth === 0) readoutEl.innerHTML = `<b>${d.title}</b><span class="sub">Stop ${curI + 1} of ${DECK.length}</span>`;
-  else readoutEl.innerHTML = `<b>${d.title}</b><span class="sub">${DECK[curI].title} · branch ${curDepth} of ${branchLen(curI)}</span>`;
+  if (overview) { readoutEl.innerHTML = '<b>The map</b><span class="sub">the whole line — click any scene</span>'; return; }
+  const d = nodeAt(curI, curPath);
+  if (!curPath.length) {
+    readoutEl.innerHTML = '<b>' + d.title + '</b><span class="sub">Stop ' + (curI + 1) + ' of ' + DECK.length + '</span>';
+    return;
+  }
+  const siblings = childrenAt(curI, curPath.slice(0, -1)).length;
+  const idx = curPath[curPath.length - 1] + 1;
+  // Deep enough to need a trail: name the parents, the way the app's HUD does.
+  const trail = [DECK[curI].title];
+  for (let k = 1; k < curPath.length; k++) trail.push(nodeAt(curI, curPath.slice(0, k)).title);
+  readoutEl.innerHTML = '<b>' + d.title + '</b><span class="sub">' + trail.join(' ↳ ') + ' · ' + idx + ' of ' + siblings + '</span>';
+}
+// Reading-order neighbours within the current stop.
+function stepBy(delta) {
+  const order = subtreePaths(curI);
+  const at = order.findIndex((p) => p.join('.') === curPath.join('.'));
+  const to = at + delta;
+  return (at < 0 || to < 0 || to >= order.length) ? null : order[to];
 }
 function setButtons() {
   document.getElementById('btn-left').disabled = overview || curI === 0;
   document.getElementById('btn-right').disabled = overview || curI === DECK.length - 1;
-  document.getElementById('btn-down').disabled = overview || curDepth >= branchLen(curI);
-  document.getElementById('btn-up').disabled = overview || curDepth === 0;
+  document.getElementById('btn-down').disabled = overview || !stepBy(1);
+  document.getElementById('btn-up').disabled = overview || !stepBy(-1);
 }
 function defaultCaption() {
   if (overview) return 'The whole talk as a map: one <b>line</b> across the top, <b>branches</b> of detail dropping beneath. Click anything to fly there.';
-  if (curDepth > 0) return `Riding a <b>branch</b> — optional detail attached to "${DECK[curI].title}". <b>↑</b>/<b>Esc</b> pops back to the line.`;
-  if (branchLen(curI) > 0) return `On the <b>line</b>. This stop is an interchange — <b>${branchLen(curI)}</b> detail slides below. Press <b>↓</b> to ride the branch, or <b>→</b> to stay on the line.`;
+  const kids = childrenAt(curI, curPath).length;
+  if (curPath.length > 1) return 'Two levels down — detail <i>under</i> detail, for the question behind the question. <b>Esc</b> pops straight back to the line.';
+  if (curPath.length === 1) {
+    return kids
+      ? 'Riding a <b>branch</b> off "' + DECK[curI].title + '". This one has its <b>own</b> branch — press <b>↓</b> to go deeper, <b>Esc</b> to pop back.'
+      : 'Riding a <b>branch</b> — optional detail attached to "' + DECK[curI].title + '". <b>↑</b>/<b>Esc</b> pops back to the line.';
+  }
+  if (kids > 0) return 'On the <b>line</b>. This stop is an interchange — <b>' + kids + '</b> detail slides below. Press <b>↓</b> to ride the branch, or <b>→</b> to stay on the line.';
   return 'On the <b>line</b> — your main story. Press <b>→</b> to keep it moving.';
 }
 
-function goto(i, depth, caption) {
+function goto(i, path, caption) {
   overview = false; worldEl.classList.remove('overview');
-  curI = i; curDepth = depth;
-  fitTo(boxOf(i, depth), 0.9);
+  curI = i; curPath = path;
+  fitTo(boxOf(i, path), 0.9);
   highlight(); setReadout(); setButtons();
   captionEl.innerHTML = caption || defaultCaption();
 }
@@ -636,43 +727,45 @@ function showOverview() {
 }
 
 // ----- Intents ---------------------------------------------------------
-function next() { if (curI < DECK.length - 1) goto(curI + 1, 0); }
-function prev() { if (curI > 0) goto(curI - 1, 0); }
-function dive() { if (curDepth < branchLen(curI)) goto(curI, curDepth + 1); }
-function climb() { if (curDepth > 0) goto(curI, curDepth - 1); }
-function popSpine() { if (curDepth > 0) goto(curI, 0); }
+// → is sacred: the next stop, skipping the whole subtree however deep.
+function next() { if (curI < DECK.length - 1) goto(curI + 1, []); }
+function prev() { if (curI > 0) goto(curI - 1, []); }
+function dive() { const p = stepBy(1); if (p) goto(curI, p); }
+function climb() { const p = stepBy(-1); if (p) goto(curI, p); }
+function popSpine() { if (curPath.length) goto(curI, []); }
 
 // ----- Controls --------------------------------------------------------
 document.getElementById('btn-left').addEventListener('click', () => { stopTour(); prev(); });
 document.getElementById('btn-right').addEventListener('click', () => { stopTour(); next(); });
 document.getElementById('btn-down').addEventListener('click', () => { stopTour(); dive(); });
 document.getElementById('btn-up').addEventListener('click', () => { stopTour(); climb(); });
-document.getElementById('btn-overview').addEventListener('click', () => { stopTour(); overview ? goto(curI, curDepth) : showOverview(); });
+document.getElementById('btn-overview').addEventListener('click', () => { stopTour(); overview ? goto(curI, curPath) : showOverview(); });
 
 stageEl.addEventListener('keydown', (e) => {
   const k = e.key;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
   stopTour();
-  if (k === 'ArrowRight') overview ? goto(curI, curDepth) : next();
-  else if (k === 'ArrowLeft') overview ? goto(curI, curDepth) : prev();
-  else if (k === 'ArrowDown') overview ? goto(curI, curDepth) : dive();
-  else if (k === 'ArrowUp') overview ? goto(curI, curDepth) : climb();
-  else if (k === 'Escape') overview ? goto(curI, curDepth) : popSpine();
-  else if (k === 'o' || k === 'O') overview ? goto(curI, curDepth) : showOverview();
+  if (k === 'ArrowRight') overview ? goto(curI, curPath) : next();
+  else if (k === 'ArrowLeft') overview ? goto(curI, curPath) : prev();
+  else if (k === 'ArrowDown') overview ? goto(curI, curPath) : dive();
+  else if (k === 'ArrowUp') overview ? goto(curI, curPath) : climb();
+  else if (k === 'Escape') overview ? goto(curI, curPath) : popSpine();
+  else if (k === 'o' || k === 'O') overview ? goto(curI, curPath) : showOverview();
 });
 
 // ----- Auto tour: dramatize ride-the-branch vs. stay-on-the-line --------
 const TOUR = [
   { f: () => showOverview(), cap: 'Here is the whole talk — one <b>line</b> across the top, optional <b>branches</b> beneath.', t: 2400 },
-  { f: () => goto(0, 0), cap: 'Open on the line. Just your main story, like any deck.', t: 1900 },
-  { f: () => goto(1, 0, 'On "The idea." Someone asks: <b>"how do you know?"</b>'), t: 2100 },
-  { f: () => goto(1, 1), cap: 'Press <b>↓</b> — ride the branch to the evidence.', t: 2000 },
-  { f: () => goto(1, 2), cap: 'Deeper still: a concrete example. All attached to this one point.', t: 2000 },
-  { f: () => goto(2, 0, 'Convinced — so <b>skip the rest</b>. Press <b>→</b> and the branch is simply not shown.'), t: 2500 },
-  { f: () => goto(3, 0, 'At "The results." This time they want the method.'), t: 2100 },
-  { f: () => goto(3, 1), cap: 'Press <b>↓</b> for how it was measured…', t: 1900 },
-  { f: () => goto(3, 0, '…then <b>Esc</b> pops straight back to the line.'), t: 2100 },
-  { f: () => goto(4, 0, 'Land the ask. Never lost, never hunting for a slide.'), t: 2200 },
+  { f: () => goto(0, []), cap: 'Open on the line. Just your main story, like any deck.', t: 1900 },
+  { f: () => goto(1, [], 'On "The idea." Someone asks: <b>"how do you know?"</b>'), t: 2100 },
+  { f: () => goto(1, [0]), cap: 'Press <b>↓</b> — ride the branch to the evidence.', t: 2000 },
+  { f: () => goto(1, [0, 0]), cap: 'They push harder. Detail can carry its <b>own</b> detail — one more <b>↓</b>, two levels down.', t: 2600 },
+  { f: () => goto(1, [1]), cap: 'Onward through the branch: a concrete example. All attached to this one point.', t: 2100 },
+  { f: () => goto(2, [], 'Convinced — so <b>skip the rest</b>. Press <b>→</b> and the whole branch, sub-branch and all, is simply not shown.'), t: 2600 },
+  { f: () => goto(3, [], 'At "The results." This time they want the method.'), t: 2100 },
+  { f: () => goto(3, [0]), cap: 'Press <b>↓</b> for how it was measured…', t: 1900 },
+  { f: () => goto(3, [], '…then <b>Esc</b> pops straight back to the line — from any depth.'), t: 2100 },
+  { f: () => goto(4, []), cap: 'Land the ask. Never lost, never hunting for a slide.', t: 2200 },
   { f: () => showOverview(), cap: 'One line. Skippable, zoomable branches. That is Branchline.', t: 2600 },
 ];
 let tourTimer = null, tourStep = 0;
@@ -688,11 +781,11 @@ function stopTour() { stopTourTimerOnly(); document.getElementById('btn-tour').t
 document.getElementById('btn-tour').addEventListener('click', () => { tourTimer ? stopTour() : startTour(); });
 
 // ----- Boot ------------------------------------------------------------
-goto(0, 0);
+goto(0, []);
 let resizeT = null;
 window.addEventListener('resize', () => {
   clearTimeout(resizeT);
-  resizeT = setTimeout(() => { overview ? fitTo(worldBox(), 0.82) : fitTo(boxOf(curI, curDepth), 0.9); }, 120);
+  resizeT = setTimeout(() => { overview ? fitTo(worldBox(), 0.82) : fitTo(boxOf(curI, curPath), 0.9); }, 120);
 });
 </script>
 </body>
